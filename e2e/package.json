@@ -1,0 +1,12 @@
+{
+  "name": "@api-domino/e2e",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end assertions: the built CLI against examples/demo-frontend.",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@api-domino/core": "workspace:*"
+  }
+}

@@ -1,0 +1,253 @@
+import { resolve } from "node:path";
+import type { Adapter, AdapterInput } from "./adapter.js";
+import { ADAPTER_PROTOCOL_VERSION, externalAdapter } from "./adapter.js";
+import { compileCheckAdapter } from "./adapters/compile-check.js";
+import type { ApiDominoConfig, ConsumerConfig } from "./config.js";
+import { endpointNodeId } from "./graph-ids.js";
+import type { Change, Graph, GraphEdge, GraphNode, Report, TestResult, Usage } from "./model.js";
+import { UNMAPPED_CHANGE_ID } from "./model.js";
+import { OasdiffProvider, type DiffProvider } from "./oasdiff/provider.js";
+import { scoreRisk, verdictOf } from "./risk.js";
+import { validateReport } from "./schema.js";
+import { resolveSpecRef, type ResolvedSpec } from "./spec-ref.js";
+import { runVitestRelated } from "./tests/vitest.js";
+
+export interface AnalyzeOptions {
+  config: ApiDominoConfig;
+  /** Spec refs given on the command line; they win over `config.spec` and resolve against `cwd`. */
+  base?: string;
+  head?: string;
+  cwd?: string;
+  /** Built-in adapters by name. `compile-check` is always available. */
+  adapters?: Record<string, Adapter>;
+  /** Run related tests (default true; `--no-tests` sets false). */
+  runTests?: boolean;
+  diffProvider?: DiffProvider;
+  /** Progress lines (stderr in the CLI). */
+  log?: (line: string) => void;
+}
+
+export interface AnalyzeResult {
+  report: Report;
+  /** Warnings from adapters and test runs; not part of the report contract. */
+  diagnostics: string[];
+}
+
+export const UNMAPPED_CHANGE: Change = {
+  id: UNMAPPED_CHANGE_ID,
+  ruleId: "unmapped-compile-error",
+  severity: "breaking",
+  method: "",
+  path: "",
+  location: "endpoint",
+  kind: "other",
+  message: "New compiler errors that API Domino could not tie to a specific API change",
+};
+
+export function resolveAdapter(consumer: ConsumerConfig, adapters: Record<string, Adapter>): Adapter {
+  if (consumer.command) return externalAdapter(consumer.adapter ?? consumer.name, consumer.command, consumer.root);
+  const name = consumer.adapter!;
+  const adapter = adapters[name];
+  if (!adapter) {
+    throw new Error(`Unknown adapter "${name}" for consumer "${consumer.name}". Built-in: ${Object.keys(adapters).join(", ")}.`);
+  }
+  return adapter;
+}
+
+/** Resolves base/head refs: CLI values against cwd, config values against the config directory. */
+export async function resolveSpecs(opts: Pick<AnalyzeOptions, "config" | "base" | "head" | "cwd">): Promise<{ base: ResolvedSpec; head: ResolvedSpec }> {
+  const cwd = resolve(opts.cwd ?? process.cwd());
+  const pick = (cli: string | undefined, cfg: string | undefined, which: string) => {
+    if (cli) return resolveSpecRef(cli, cwd);
+    if (cfg) return resolveSpecRef(cfg, opts.config.dir);
+    throw new Error(`No ${which} spec: pass --${which} or set spec.${which} in api-domino.config.yaml.`);
+  };
+  return { base: await pick(opts.base, opts.config.spec.base, "base"), head: await pick(opts.head, opts.config.spec.head, "head") };
+}
+
+const STATUS_RANK = { fallen: 3, wobbling: 2, safe: 1 } as const;
+
+export function mergeGraphs(graphs: Graph[]): Graph {
+  const nodes = new Map<string, GraphNode>();
+  const edges = new Map<string, GraphEdge>();
+  for (const g of graphs) {
+    for (const n of g.nodes) {
+      const prev = nodes.get(n.id);
+      if (!prev) nodes.set(n.id, { ...n });
+      else if (n.status && (!prev.status || STATUS_RANK[n.status] > STATUS_RANK[prev.status])) prev.status = n.status;
+    }
+    for (const e of g.edges) edges.set(`${e.from}->${e.to}`, e);
+  }
+  return { nodes: [...nodes.values()], edges: [...edges.values()] };
+}
+
+/** Files of `consumer` reachable from `endpointId` in the graph (the change's chains). */
+export function chainFiles(graph: Graph, endpointId: string, consumer: string): string[] {
+  const out = new Map<string, string>();
+  const next = new Map<string, string[]>();
+  for (const e of graph.edges) {
+    if (!next.has(e.from)) next.set(e.from, []);
+    next.get(e.from)!.push(e.to);
+  }
+  const prefix = `file:${consumer}:`;
+  const seen = new Set([endpointId]);
+  const queue = [endpointId];
+  while (queue.length) {
+    for (const to of next.get(queue.shift()!) ?? []) {
+      if (seen.has(to)) continue;
+      seen.add(to);
+      queue.push(to);
+      if (to.startsWith(prefix)) out.set(to, to.slice(prefix.length));
+    }
+  }
+  return [...out.values()].sort();
+}
+
+interface TestOutcome {
+  selected: string[];
+  results: TestResult[];
+  failedByChange: Record<string, number>;
+}
+
+async function runTestsForConsumer(
+  consumer: ConsumerConfig,
+  config: ApiDominoConfig,
+  graph: Graph,
+  changes: Change[],
+  headSpec: string,
+  diagnostics: string[],
+  log: (l: string) => void,
+): Promise<TestOutcome> {
+  const empty: TestOutcome = { selected: [], results: [], failedByChange: {} };
+  const tests = consumer.tests ?? config.tests;
+  if (!tests.enabled) return empty;
+  if (tests.command !== "vitest") {
+    diagnostics.push(`tests: runner "${tests.command}" is not supported in this POC (only "vitest"); tests skipped for ${consumer.name}.`);
+    return empty;
+  }
+  const perChange = new Map<string, string[]>();
+  for (const c of changes) {
+    // Spec-level changes (no path) have no chain; unmapped usages hang off "endpoint:unmapped".
+    if (c.id === UNMAPPED_CHANGE_ID) perChange.set(c.id, chainFiles(graph, endpointNodeId(undefined), consumer.name));
+    else perChange.set(c.id, c.path ? chainFiles(graph, endpointNodeId(c), consumer.name) : []);
+  }
+  const all = [...new Set([...perChange.values()].flat())].sort();
+  if (all.length === 0) return empty;
+
+  const env = { API_DOMINO_SPEC: headSpec };
+  log(`Running related tests for ${consumer.name} (${all.length} chain file(s))...`);
+  const run = await runVitestRelated({ root: consumer.root, files: all, env });
+
+  // Attribute failed tests to changes. With one distinct chain set, everything belongs to it;
+  // otherwise select (without running) per distinct set.
+  const distinct = new Map<string, string[]>();
+  for (const files of perChange.values()) if (files.length) distinct.set(files.join("\n"), files);
+  const relatedBySet = new Map<string, Set<string>>();
+  for (const [key, files] of distinct) {
+    if (distinct.size === 1) relatedBySet.set(key, new Set(run.selected));
+    else relatedBySet.set(key, new Set((await runVitestRelated({ root: consumer.root, files, env, selectOnly: true })).selected));
+  }
+  const failedByChange: Record<string, number> = {};
+  for (const [id, files] of perChange) {
+    const related = relatedBySet.get(files.join("\n"));
+    failedByChange[id] = related ? run.results.filter((r) => r.status === "failed" && related.has(r.file)).length : 0;
+  }
+  return { selected: run.selected, results: run.results, failedByChange };
+}
+
+/** Related test files for changed files, without running any test (MCP `get_related_tests`). */
+export async function selectRelatedTests(config: ApiDominoConfig, files: string[], consumerName?: string): Promise<string[]> {
+  const consumers = consumerName ? config.consumers.filter((c) => c.name === consumerName) : config.consumers;
+  if (consumers.length === 0) throw new Error(`No consumer named "${consumerName}" in the config.`);
+  const multi = consumers.length > 1;
+  const out: string[] = [];
+  for (const c of consumers) {
+    const tests = c.tests ?? config.tests;
+    if (tests.command !== "vitest") throw new Error(`tests.command "${tests.command}" is not supported (only "vitest").`);
+    const run = await runVitestRelated({ root: c.root, files, selectOnly: true });
+    out.push(...run.selected.map((f) => (multi ? `${c.name}:${f}` : f)));
+  }
+  return out;
+}
+
+/** The whole pipeline: diff -> consumer analysis -> tests -> risk -> report. */
+export async function analyze(opts: AnalyzeOptions): Promise<AnalyzeResult> {
+  const log = opts.log ?? (() => {});
+  const { config } = opts;
+  const adapters: Record<string, Adapter> = { "compile-check": compileCheckAdapter, ...opts.adapters };
+  const diagnostics: string[] = [];
+
+  const specs = await resolveSpecs(opts);
+  log(`Diffing ${specs.base.ref} -> ${specs.head.ref}...`);
+  const changes = await (opts.diffProvider ?? new OasdiffProvider()).diff(specs.base.path, specs.head.path);
+
+  const usages: Usage[] = [];
+  const graphs: Graph[] = [];
+  if (changes.length > 0) {
+    for (const consumer of config.consumers) {
+      const adapter = resolveAdapter(consumer, adapters);
+      log(`Analyzing consumer ${consumer.name} with ${adapter.name}...`);
+      const input: AdapterInput = {
+        protocolVersion: ADAPTER_PROTOCOL_VERSION,
+        consumer: { name: consumer.name, root: consumer.root, options: consumer.options },
+        specs: { base: specs.base.path, head: specs.head.path },
+        changes,
+      };
+      const out = await adapter.analyze(input);
+      usages.push(...out.usages);
+      graphs.push(out.graph);
+      diagnostics.push(...out.diagnostics.map((d) => `[${consumer.name}] ${d}`));
+    }
+  }
+
+  // Usages must point at a known change; anything else becomes the synthetic "unmapped" change.
+  const known = new Set(changes.map((c) => c.id));
+  for (const u of usages) {
+    if (u.changeId !== UNMAPPED_CHANGE_ID && !known.has(u.changeId)) {
+      diagnostics.push(`usage ${u.file}:${u.line} referenced unknown change ${u.changeId}; reported as unmapped.`);
+      u.changeId = UNMAPPED_CHANGE_ID;
+    }
+  }
+  const allChanges = usages.some((u) => u.changeId === UNMAPPED_CHANGE_ID) ? [...changes, UNMAPPED_CHANGE] : changes;
+  const graph = mergeGraphs(graphs);
+
+  const multi = config.consumers.length > 1;
+  const selected: string[] = [];
+  const results: TestResult[] = [];
+  const failedByChange: Record<string, number> = {};
+  if (opts.runTests !== false && allChanges.length > 0) {
+    for (const consumer of config.consumers) {
+      const t = await runTestsForConsumer(consumer, config, graph, allChanges, specs.head.path, diagnostics, log);
+      const prefix = (f: string) => (multi ? `${consumer.name}:${f}` : f);
+      selected.push(...t.selected.map(prefix));
+      results.push(...t.results.map((r) => ({ ...r, file: prefix(r.file) })));
+      for (const [id, n] of Object.entries(t.failedByChange)) failedByChange[id] = (failedByChange[id] ?? 0) + n;
+    }
+  }
+
+  const risk = scoreRisk(allChanges, usages, failedByChange);
+  const fileKey = (u: Usage) => `${u.consumer}:${u.file}`;
+  const fallenFiles = new Set(usages.filter((u) => u.confidence === "confirmed").map(fileKey));
+  const wobblingFiles = new Set(usages.filter((u) => u.confidence === "potential").map(fileKey).filter((f) => !fallenFiles.has(f)));
+
+  const report: Report = {
+    version: 1,
+    generatedAt: new Date().toISOString(),
+    base: specs.base.ref,
+    head: specs.head.ref,
+    changes: allChanges,
+    usages,
+    graph,
+    tests: { selected, results },
+    risk,
+    summary: {
+      firstDominoes: allChanges.length,
+      fallen: fallenFiles.size,
+      wobbling: wobblingFiles.size,
+      relatedTests: selected.length,
+      failedTests: results.filter((r) => r.status === "failed").length,
+      verdict: verdictOf(allChanges, usages, results),
+    },
+  };
+  return { report: validateReport(report), diagnostics };
+}

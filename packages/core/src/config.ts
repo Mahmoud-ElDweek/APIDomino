@@ -1,0 +1,152 @@
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { Ajv } from "ajv";
+import { parse } from "yaml";
+import { splitCommand } from "./exec.js";
+
+export type FailOn = "blocked" | "review-required" | "never";
+
+export interface TestsConfig {
+  /** Test runner. Only "vitest" is supported in the POC. */
+  command: string;
+  enabled: boolean;
+}
+
+export interface ConsumerConfig {
+  name: string;
+  /** Absolute after loading (relative to the config file in YAML). */
+  root: string;
+  /** Built-in adapter name. Ignored when `command` is set. */
+  adapter?: string;
+  /** External adapter argv (or a command line string), run in the consumer root. */
+  command?: string[];
+  options: Record<string, unknown>;
+  /** Per-consumer override of the top-level `tests`. */
+  tests?: TestsConfig;
+}
+
+export interface ApiDominoConfig {
+  spec: { base?: string; head?: string };
+  consumers: ConsumerConfig[];
+  tests: TestsConfig;
+  failOn: FailOn;
+  /** Directory of the config file (or cwd for the default config); spec paths resolve against it. */
+  dir: string;
+  /** Path of the loaded file, if any. */
+  file?: string;
+}
+
+export const CONFIG_FILE = "api-domino.config.yaml";
+
+const testsSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: { command: { type: "string", minLength: 1 }, enabled: { type: "boolean" } },
+} as const;
+
+/** JSON Schema of api-domino.config.yaml. */
+export const configSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["consumers"],
+  properties: {
+    spec: {
+      type: "object",
+      additionalProperties: false,
+      properties: { base: { type: "string" }, head: { type: "string" } },
+    },
+    consumers: {
+      type: "array",
+      minItems: 1,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["name", "root"],
+        properties: {
+          name: { type: "string", pattern: "^[A-Za-z0-9._-]+$" },
+          root: { type: "string" },
+          adapter: { type: "string" },
+          command: {
+            oneOf: [{ type: "string", minLength: 1 }, { type: "array", minItems: 1, items: { type: "string" } }],
+          },
+          options: { type: "object" },
+          tests: testsSchema,
+        },
+        anyOf: [{ required: ["adapter"] }, { required: ["command"] }],
+      },
+    },
+    tests: testsSchema,
+    failOn: { enum: ["blocked", "review-required", "never"] },
+  },
+} as const;
+
+const ajv = new Ajv({ allErrors: true, strict: false });
+const validate = ajv.compile(configSchema);
+
+interface RawConsumer {
+  name: string;
+  root: string;
+  adapter?: string;
+  command?: string | string[];
+  options?: Record<string, unknown>;
+  tests?: Partial<TestsConfig>;
+}
+interface RawConfig {
+  spec?: { base?: string; head?: string };
+  consumers: RawConsumer[];
+  tests?: Partial<TestsConfig>;
+  failOn?: FailOn;
+}
+
+function testsFrom(raw: Partial<TestsConfig> | undefined, fallback: TestsConfig): TestsConfig {
+  return { command: raw?.command ?? fallback.command, enabled: raw?.enabled ?? fallback.enabled };
+}
+
+/** Validates a parsed config object and resolves paths against `dir`. */
+export function normalizeConfig(raw: unknown, dir: string, file?: string): ApiDominoConfig {
+  if (!validate(raw)) {
+    throw new Error(`Invalid ${file ?? CONFIG_FILE}: ${ajv.errorsText(validate.errors, { dataVar: "config" })}`);
+  }
+  const cfg = raw as RawConfig;
+  const tests = testsFrom(cfg.tests, { command: "vitest", enabled: true });
+  const names = new Set<string>();
+  const consumers = cfg.consumers.map((c): ConsumerConfig => {
+    if (names.has(c.name)) throw new Error(`Duplicate consumer name "${c.name}" in ${file ?? CONFIG_FILE}.`);
+    names.add(c.name);
+    const out: ConsumerConfig = { name: c.name, root: resolve(dir, c.root), options: c.options ?? {} };
+    if (c.adapter) out.adapter = c.adapter;
+    if (c.command) out.command = Array.isArray(c.command) ? c.command : splitCommand(c.command);
+    if (c.tests) out.tests = testsFrom(c.tests, tests);
+    return out;
+  });
+  return { spec: cfg.spec ?? {}, consumers, tests, failOn: cfg.failOn ?? "blocked", dir, file };
+}
+
+/** Walks up from `start` to find api-domino.config.yaml. */
+export function findConfig(start: string): string | undefined {
+  let dir = resolve(start);
+  for (;;) {
+    const candidate = join(dir, CONFIG_FILE);
+    if (existsSync(candidate)) return candidate;
+    const parent = dirname(dir);
+    if (parent === dir) return undefined;
+    dir = parent;
+  }
+}
+
+export function loadConfig(file: string): ApiDominoConfig {
+  const path = resolve(file);
+  if (!existsSync(path)) throw new Error(`Config file not found: ${path}`);
+  let raw: unknown;
+  try {
+    raw = parse(readFileSync(path, "utf8"));
+  } catch (err) {
+    throw new Error(`Could not parse ${path}: ${(err as Error).message}`);
+  }
+  return normalizeConfig(raw, dirname(path), path);
+}
+
+/** Used when no config file exists: one TypeScript/Vue consumer in `cwd`. */
+export function defaultConfig(cwd: string): ApiDominoConfig {
+  return normalizeConfig({ consumers: [{ name: "app", root: ".", adapter: "typescript-vue" }] }, cwd);
+}

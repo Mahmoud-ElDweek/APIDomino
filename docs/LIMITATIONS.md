@@ -42,3 +42,25 @@ Each entry says what the POC does today and what a full version would do.
   no path exists, the file is linked straight to the endpoint with a `uses-field` edge.
 - **Generic `compile-check`** treats `node` specially (it means the running Node). Other programs are
   started without a shell, so on Windows a `.cmd` shim (e.g. `npx`) must be called as `node <script>`.
+
+## Tests
+
+- **Only Vitest.** `tests.command` must be `vitest` and Vitest must be installed in the consumer. Other
+  runners are reported as a diagnostic and skipped (no fake results).
+- **Selection is Vitest's `related`**, which follows runtime imports. Type-only imports are erased before
+  Vitest sees them, so a test that depends on a file only through types is not selected.
+- **Selecting without running** (MCP `get_related_tests`, per-change attribution) uses a test-name filter
+  that matches nothing. Test files are still *loaded* (their top-level code runs), but no test body runs.
+- **Attribution of failed tests to changes** is by chain: a failed test counts for every change whose
+  chain files the test is related to. Changes on the same endpoint share their chains, so they share
+  failures.
+- Tests run in the real consumer directory (not the temp copy) with `API_DOMINO_SPEC` set to the head
+  spec. Tests that ignore `API_DOMINO_SPEC` test the old behaviour and can't fail because of the spec.
+
+## Reports and CLI
+
+- With several consumers, file paths in `tests.selected`/`tests.results` are prefixed with
+  `<consumer>:`, since there's no field for the consumer.
+- Diagnostics (skipped strategies, unmapped errors) are not part of the `Report` schema. They go to
+  stderr, a collapsible section in `md`, and a `Notes:` line in `agent`.
+- Without a config file, the CLI assumes one `typescript-vue` consumer in the current directory and says so.

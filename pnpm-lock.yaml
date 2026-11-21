@@ -21,6 +21,12 @@ importers:
         specifier: 5.1.1
         version: 5.1.1(@types/node@22.20.5)(jsdom@29.1.1)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.27.7)(yaml@2.9.1))
 
+  e2e:
+    devDependencies:
+      '@api-domino/core':
+        specifier: workspace:*
+        version: link:../packages/core
+
   examples/demo-frontend:
     dependencies:
       axios:
@@ -36,6 +42,9 @@ importers:
         specifier: 3.5.46
         version: 3.5.46(typescript@5.9.3)
     devDependencies:
+      '@api-domino/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
       '@vitejs/plugin-vue':
         specifier: 6.0.11
         version: 6.0.11(vite@8.3.8(@types/node@22.20.5)(esbuild@0.27.7)(yaml@2.9.1))(vue@3.5.46(typescript@5.9.3))
@@ -94,6 +103,15 @@ importers:
       graphology-types:
         specifier: 0.24.8
         version: 0.24.8
+
+  packages/cli:
+    dependencies:
+      '@api-domino/adapter-typescript-vue':
+        specifier: workspace:*
+        version: link:../adapter-typescript-vue
+      '@api-domino/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/core:
     dependencies:

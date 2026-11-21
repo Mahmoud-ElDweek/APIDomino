@@ -1,0 +1,14 @@
+# API Domino config for the demo frontend.
+# CLI flags --base/--head override spec.base/spec.head.
+spec:
+  base: specs/openapi.v1.yaml
+  head: specs/openapi.v2.yaml
+consumers:
+  - name: web
+    root: ./
+    adapter: typescript-vue
+    options:
+      generatedTypesPath: src/api/schema.d.ts
+tests:
+  command: vitest
+failOn: blocked
