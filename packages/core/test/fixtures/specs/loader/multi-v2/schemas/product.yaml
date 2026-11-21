@@ -1,0 +1,9 @@
+type: object
+required: [productId, name, price]
+properties:
+  productId:
+    type: integer
+  name:
+    type: string
+  price:
+    $ref: "./money.yaml"

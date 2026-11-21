@@ -3,6 +3,7 @@ export * from "./node-version.js";
 export * from "./schema.js";
 export * from "./exec.js";
 export * from "./spec-ref.js";
+export * from "./spec-loader.js";
 export * from "./workspace.js";
 export * from "./graph-ids.js";
 export * from "./config.js";

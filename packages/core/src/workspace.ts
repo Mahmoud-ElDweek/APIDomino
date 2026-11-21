@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { cp, lstat, mkdtemp, rm, symlink, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join, relative, sep } from "node:path";
+import { basename, join, relative, resolve, sep } from "node:path";
 
 const SKIP_DIRS = new Set(["node_modules", ".git", "dist", ".nuxt", ".output", "coverage", ".api-domino"]);
 
@@ -15,7 +15,9 @@ export interface ConsumerCopy {
  * Copies `root` to a temp directory, skipping `node_modules` (and build output),
  * and links the original `node_modules` into the copy (a junction on Windows, so no admin rights needed).
  */
-export async function copyConsumer(root: string): Promise<ConsumerCopy> {
+export async function copyConsumer(consumerRoot: string): Promise<ConsumerCopy> {
+  // Junction targets must be absolute, so never work with a relative root.
+  const root = resolve(consumerRoot);
   const dir = await mkdtemp(join(tmpdir(), `api-domino-${basename(root)}-`));
   await cp(root, dir, {
     recursive: true,

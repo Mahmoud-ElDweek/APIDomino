@@ -3,6 +3,18 @@
 An honest list of what in this proof of concept is heuristic, simplified, or missing.
 Each entry says what the POC does today and what a full version would do.
 
+## Spec input (core)
+
+- **Swagger 2.0 conversion uses `swagger2openapi` 7.0.8**, the standard converter, which has had no
+  release since 2022. It converts the demo-style specs correctly; unusual 2.0 constructs may convert
+  imperfectly.
+- **Validation is structural only** (Redocly's `struct` rule: required fields, types of sections). It
+  doesn't lint style or semantics, so a structurally valid but nonsensical spec is accepted.
+- Specs that were converted or bundled are diffed as a normalized temp file, so oasdiff's source
+  locations point at that file, not at your original files.
+- Remote `$ref`s (`https://...`) are fetched by the bundler when external refs are allowed (CLI);
+  they're refused for dashboard uploads.
+
 ## Change detection (core)
 
 - **`fieldPath` comes from oasdiff's message text.** oasdiff v1.39.0's JSON changelog has no structured
@@ -90,8 +102,6 @@ Each entry says what the POC does today and what a full version would do.
   checkout), which takes about a minute. A published action would ship a prebuilt bundle.
 - The consumer's own dependencies must be installed by the workflow before the action runs (the typed
   check uses its `vue-tsc`, and tests use its `vitest`).
-- The spec input is one file. Multi-file specs with external `$ref`s work only if the refs resolve
-  from both the temp copy of the base spec and the working copy.
 - Workflows are linted with `scripts/lint-workflows.mjs` (YAML + SchemaStore JSON Schemas + a few
   semantic checks), not actionlint. The action has only been run locally (`e2e/action.e2e.test.ts`
   simulates the GitHub env files); it has not yet run on GitHub-hosted runners.

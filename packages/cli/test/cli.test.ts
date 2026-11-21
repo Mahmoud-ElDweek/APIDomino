@@ -34,6 +34,14 @@ describe("api-domino CLI", () => {
     expect(code).toBe(io.out.includes("[missing]") ? 1 : 0);
   });
 
+  it("an invalid spec is a tool error (exit 2), not a breaking change", async () => {
+    const io = capture();
+    const invalid = join(import.meta.dirname, "..", "..", "core", "test", "fixtures", "specs", "loader", "invalid.yaml");
+    expect(await main(["analyze", "--base", "specs/openapi.v1.yaml", "--head", invalid, "--format", "json", "--quiet"], io)).toBe(2);
+    expect(io.out).toBe("");
+    expect(io.err).toMatch(/head spec .*invalid\.yaml is not valid YAML\/JSON: line 11, column \d+/);
+  });
+
   it("analyze on identical specs is safe and exits 0", async () => {
     const io = capture();
     const code = await main(["analyze", "--base", "specs/openapi.v1.yaml", "--head", "specs/openapi.v1.yaml", "--format", "json", "--quiet"], io);

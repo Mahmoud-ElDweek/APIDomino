@@ -19,6 +19,8 @@ describe("GitHub Action runner (action/run.mjs) on a simulated pull request", ()
   beforeAll(async () => {
     project = await copyConsumer(demo);
     await writeFile(join(project.dir, "api-domino.config.yaml"), "consumers:\n  - name: web\n    root: ./\n    adapter: typescript-vue\n");
+    // Like any real repo: never commit node_modules (on Windows it also exceeds git's path length limit).
+    await writeFile(join(project.dir, ".gitignore"), "node_modules/\n");
     const spec = join(project.dir, "specs", "openapi.yaml");
     await writeFile(spec, readFileSync(join(demo, "specs", "openapi.v1.yaml")));
     const git = (...a: string[]) =>

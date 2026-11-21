@@ -48,6 +48,8 @@ export async function runAnalysis(input: RunAnalysisInput): Promise<AnalyzeResul
       cwd: dir,
       adapters: { "typescript-vue": typescriptVueAdapter, "compile-check": compileCheckAdapter },
       runTests: input.runTests,
+      // Uploads are untrusted: no file or URL $refs, in the loader and in oasdiff.
+      allowExternalRefs: false,
       diffProvider: new OasdiffProvider({ allowExternalRefs: false }),
     });
     result.report.base = `upload:${input.baseName}`;

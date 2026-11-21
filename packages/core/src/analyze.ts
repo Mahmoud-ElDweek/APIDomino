@@ -9,6 +9,7 @@ import { REPORT_VERSION, UNMAPPED_CHANGE_ID } from "./model.js";
 import { OasdiffProvider, type DiffProvider } from "./oasdiff/provider.js";
 import { scoreRisk, verdictOf } from "./risk.js";
 import { validateReport } from "./schema.js";
+import { loadSpec } from "./spec-loader.js";
 import { resolveSpecRef, type ResolvedSpec } from "./spec-ref.js";
 import { runVitestRelated } from "./tests/vitest.js";
 
@@ -22,6 +23,8 @@ export interface AnalyzeOptions {
   adapters?: Record<string, Adapter>;
   /** Run related tests (default true; `--no-tests` sets false). */
   runTests?: boolean;
+  /** Allow external $refs in specs (default true). The dashboard sets false for uploads. */
+  allowExternalRefs?: boolean;
   diffProvider?: DiffProvider;
   /** Progress lines (stderr in the CLI). */
   log?: (line: string) => void;
@@ -179,9 +182,20 @@ export async function analyze(opts: AnalyzeOptions): Promise<AnalyzeResult> {
   const adapters: Record<string, Adapter> = { "compile-check": compileCheckAdapter, ...opts.adapters };
   const diagnostics: string[] = [];
 
-  const specs = await resolveSpecs(opts);
+  const refs = await resolveSpecs(opts);
+  const allowExternalRefs = opts.allowExternalRefs ?? true;
+  // Parse, convert (Swagger 2.0), bundle and validate before diffing: an invalid spec is a tool error.
+  const [baseSpec, headSpec] = await Promise.all([
+    loadSpec(refs.base.path, { label: "base", display: refs.base.ref, allowExternalRefs }),
+    loadSpec(refs.head.path, { label: "head", display: refs.head.ref, allowExternalRefs }),
+  ]);
+  diagnostics.push(...baseSpec.notes, ...headSpec.notes);
+  if (baseSpec.version !== headSpec.version) {
+    diagnostics.push(`base spec is ${baseSpec.version === "2.0" ? "Swagger" : "OpenAPI"} ${baseSpec.version} and head is ${headSpec.version === "2.0" ? "Swagger" : "OpenAPI"} ${headSpec.version}: differences caused only by the version change may be reported.`);
+  }
+  const specs = { base: { ref: refs.base.ref, path: baseSpec.path }, head: { ref: refs.head.ref, path: headSpec.path } };
   log(`Diffing ${specs.base.ref} -> ${specs.head.ref}...`);
-  const changes = await (opts.diffProvider ?? new OasdiffProvider()).diff(specs.base.path, specs.head.path);
+  const changes = await (opts.diffProvider ?? new OasdiffProvider({ allowExternalRefs })).diff(specs.base.path, specs.head.path);
 
   const usages: Usage[] = [];
   const graphs: Graph[] = [];

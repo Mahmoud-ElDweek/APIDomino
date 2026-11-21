@@ -1,3 +1,4 @@
+import { externalRefs } from "@api-domino/core";
 import { parse } from "yaml";
 
 /**
@@ -14,18 +15,6 @@ export function assertSafeSpec(text: string, label: string): void {
   if (!doc || typeof doc !== "object" || !("openapi" in doc || "swagger" in doc)) {
     throw new Error(`${label} is not an OpenAPI document (no "openapi" field).`);
   }
-  const walk = (node: unknown): void => {
-    if (Array.isArray(node)) {
-      node.forEach(walk);
-      return;
-    }
-    if (!node || typeof node !== "object") return;
-    for (const [key, value] of Object.entries(node)) {
-      if (key === "$ref" && typeof value === "string" && !value.startsWith("#")) {
-        throw new Error(`${label} has an external $ref (${value}); only in-document refs ("#/...") are allowed for uploads.`);
-      }
-      walk(value);
-    }
-  };
-  walk(doc);
+  const [first] = externalRefs(doc);
+  if (first) throw new Error(`${label} has an external $ref (${first}); only in-document refs ("#/...") are allowed for uploads.`);
 }

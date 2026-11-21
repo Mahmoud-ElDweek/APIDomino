@@ -1,0 +1,31 @@
+swagger: "2.0"
+info:
+  title: Demo Shop API
+  version: 1.0.0
+basePath: /api
+paths:
+  /products/{id}:
+    get:
+      operationId: getProduct
+      produces: [application/json]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          type: integer
+      responses:
+        "200":
+          description: The product
+          schema:
+            $ref: "#/definitions/Product"
+definitions:
+  Product:
+    type: object
+    required: [productId, name, price]
+    properties:
+      productId:
+        type: integer
+      name:
+        type: string
+      price:
+        type: number

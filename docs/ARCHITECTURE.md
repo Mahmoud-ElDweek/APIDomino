@@ -74,7 +74,23 @@ sequenceDiagram
 ```
 
 1. **Spec references.** A spec is a file path or `git:<ref>:<path>`. Git refs are read with `git show`
-   into a temp file, so everything downstream sees plain files.
+   into a temp directory. Files the spec references with relative `$ref`s are extracted from the same
+   commit, with the same layout, so multi-file specs work for the base commit too.
+1. **Spec loading** (`loadSpec`, every spec, before diffing):
+   - **Parse** YAML/JSON. An error names the spec, the line and the column. It's a tool error (exit 2),
+     never a change.
+   - **Swagger 2.0** is converted to OpenAPI 3.0 with `swagger2openapi`. oasdiff v1.39.0 reports *no
+     changes at all* for two Swagger 2.0 files, even when a field is renamed, so this step is required.
+   - **External `$ref`s** are bundled into one document with `@redocly/openapi-core`. Uploads in the
+     dashboard refuse external refs instead.
+   - **Structural validation** with Redocly's `struct` rule. A half-written spec is an error with
+     JSON pointers and line numbers. Without this step oasdiff reports the missing parts as breaking
+     changes ("API removed without deprecation").
+   - **OpenAPI 3.1** is passed to oasdiff as-is: oasdiff v1.39.0 supports 3.1, including type arrays
+     (`type: [number, "null"]` changes are reported as `response-property-became-nullable` /
+     `-not-nullable`). Comparing a 3.0 base with a 3.1 head works, with a note in the report that some
+     differences may come only from the version change.
+   - Each step that changed the document (conversion, bundling) adds a note to the report's diagnostics.
 2. **Diff.** `DiffProvider` has one implementation, `OasdiffProvider`. `ensureOasdiff()` finds the
    binary in this order: `API_DOMINO_OASDIFF_PATH`, then the user cache, then a download of the pinned
    release from GitHub, verified against the release's `checksums.txt`. Each oasdiff entry becomes a
