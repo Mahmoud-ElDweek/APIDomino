@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { beforeAll, describe, expect, it } from "vitest";
+import { runtimeNode, runtimeNodeVersion } from "./runtime.js";
 import type { Report } from "@api-domino/core";
 
 /**
@@ -15,7 +16,7 @@ const demo = join(repo, "examples", "demo-frontend");
 const cli = join(repo, "packages", "cli", "dist", "bin.js");
 
 function run(args: string[], cwd = demo) {
-  const res = spawnSync(process.execPath, [cli, ...args], { cwd, encoding: "utf8" });
+  const res = spawnSync(runtimeNode, [cli, ...args], { cwd, encoding: "utf8" });
   return { code: res.status, stdout: res.stdout, stderr: res.stderr };
 }
 
@@ -32,6 +33,15 @@ describe("demo frontend v1 -> v2 (built CLI, real oasdiff, vue-tsc and Vitest)",
     code = res.code;
     if (!res.stdout.trim().startsWith("{")) throw new Error(`analyze failed (exit ${res.code}): ${res.stderr}`);
     report = JSON.parse(res.stdout) as Report;
+  });
+
+  it.skipIf(!process.env.API_DOMINO_E2E_EXPECT_NODE)("ran the CLI on the Node version under test", () => {
+    expect(runtimeNodeVersion.startsWith(`v${process.env.API_DOMINO_E2E_EXPECT_NODE}`)).toBe(true);
+  });
+
+  it("is a schema v2 report with its diagnostics", () => {
+    expect(report.version).toBe(2);
+    expect(Array.isArray(report.diagnostics)).toBe(true);
   });
 
   it("finds exactly 1 breaking change", () => {
@@ -54,7 +64,8 @@ describe("demo frontend v1 -> v2 (built CLI, real oasdiff, vue-tsc and Vitest)",
 
   it("ProductCard.spec.ts is not selected", () => {
     expect(report.tests.selected.length).toBeGreaterThan(0);
-    expect(report.tests.selected.some((f) => f.includes("ProductCard.spec.ts"))).toBe(false);
+    expect(report.tests.selected.some((t) => t.file.includes("ProductCard.spec.ts"))).toBe(false);
+    expect(report.tests.selected.every((t) => t.consumer === "web")).toBe(true);
   });
 
   it("at least 2 tests failed", () => {
@@ -67,7 +78,7 @@ describe("demo frontend v1 -> v2 (built CLI, real oasdiff, vue-tsc and Vitest)",
     expect(code).toBe(1);
   });
 
-  it("the external adapter path (child process over stdio) gives the same usages", async () => {
+  it.each([1, 2])("the external adapter path (child process over stdio, protocol v%i) gives the same usages", async (protocolVersion) => {
     const dir = await mkdtemp(join(tmpdir(), "api-domino-e2e-"));
     const config = join(dir, "api-domino.config.yaml");
     await writeFile(
@@ -77,6 +88,7 @@ describe("demo frontend v1 -> v2 (built CLI, real oasdiff, vue-tsc and Vitest)",
         "  - name: web",
         `    root: ${JSON.stringify(demo)}`,
         `    command: ${JSON.stringify(["node", cli, "adapter", "typescript-vue"])}`,
+        `    protocolVersion: ${protocolVersion}`,
         "    options:",
         "      generatedTypesPath: src/api/schema.d.ts",
       ].join("\n"),

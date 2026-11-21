@@ -20,6 +20,8 @@ export interface ConsumerConfig {
   adapter?: string;
   /** External adapter argv (or a command line string), run in the consumer root. */
   command?: string[];
+  /** Adapter protocol version the external adapter speaks (default 1). */
+  protocolVersion?: 1 | 2;
   options: Record<string, unknown>;
   /** Per-consumer override of the top-level `tests`. */
   tests?: TestsConfig;
@@ -69,6 +71,7 @@ export const configSchema = {
           command: {
             oneOf: [{ type: "string", minLength: 1 }, { type: "array", minItems: 1, items: { type: "string" } }],
           },
+          protocolVersion: { enum: [1, 2] },
           options: { type: "object" },
           tests: testsSchema,
         },
@@ -88,6 +91,7 @@ interface RawConsumer {
   root: string;
   adapter?: string;
   command?: string | string[];
+  protocolVersion?: 1 | 2;
   options?: Record<string, unknown>;
   tests?: Partial<TestsConfig>;
 }
@@ -116,6 +120,7 @@ export function normalizeConfig(raw: unknown, dir: string, file?: string): ApiDo
     const out: ConsumerConfig = { name: c.name, root: resolve(dir, c.root), options: c.options ?? {} };
     if (c.adapter) out.adapter = c.adapter;
     if (c.command) out.command = Array.isArray(c.command) ? c.command : splitCommand(c.command);
+    if (c.protocolVersion) out.protocolVersion = c.protocolVersion;
     if (c.tests) out.tests = testsFrom(c.tests, tests);
     return out;
   });

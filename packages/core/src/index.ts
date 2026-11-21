@@ -1,4 +1,5 @@
 export * from "./model.js";
+export * from "./node-version.js";
 export * from "./schema.js";
 export * from "./exec.js";
 export * from "./spec-ref.js";

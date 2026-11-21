@@ -15,8 +15,14 @@ function short(text: string, max = 160): string {
   return t.length > max ? `${t.slice(0, max - 1)}…` : t;
 }
 
-function usageFile(u: Usage, multi: boolean): string {
-  return multi ? `${u.consumer}:${u.file}` : u.file;
+/** "file", or "consumer:file" when the report covers several consumers. */
+function where(item: { consumer: string; file: string }, multi: boolean): string {
+  return multi ? `${item.consumer}:${item.file}` : item.file;
+}
+
+function isMulti(report: Report): boolean {
+  const names = new Set([...report.usages.map((u) => u.consumer), ...report.tests.selected.map((t) => t.consumer)]);
+  return names.size > 1;
 }
 
 export function toJson(report: Report): string {
@@ -24,9 +30,9 @@ export function toJson(report: Report): string {
 }
 
 /** Markdown for PR comments and $GITHUB_STEP_SUMMARY. */
-export function toMarkdown(report: Report, diagnostics: string[] = []): string {
+export function toMarkdown(report: Report, diagnostics: string[] = report.diagnostics): string {
   const s = report.summary;
-  const multi = new Set(report.usages.map((u) => u.consumer)).size > 1;
+  const multi = isMulti(report);
   const byId = new Map(report.changes.map((c) => [c.id, c]));
   const out: string[] = [];
   out.push(`## API Domino: ${VERDICT_TEXT[s.verdict]}`, "", "_Know what falls before you push._", "");
@@ -52,7 +58,7 @@ export function toMarkdown(report: Report, diagnostics: string[] = []): string {
     for (const u of list) {
       const c = byId.get(u.changeId);
       const change = c ? `${endpointLabel(c)} \`${c.fieldPath ?? c.ruleId}\`` : u.changeId;
-      out.push(`| \`${cell(usageFile(u, multi))}\` | ${u.line} | ${cell(change)} | ${cell(short(u.evidence))} |`);
+      out.push(`| \`${cell(where(u, multi))}\` | ${u.line} | ${cell(change)} | ${cell(short(u.evidence))} |`);
     }
     out.push("");
   }
@@ -71,10 +77,10 @@ export function toMarkdown(report: Report, diagnostics: string[] = []): string {
   else {
     const failed = report.tests.results.filter((r) => r.status === "failed");
     const ran = report.tests.results.length > 0;
-    out.push(`Selected ${report.tests.selected.length} related test file(s)${ran ? "" : " (not run)"}: ${report.tests.selected.map((f) => `\`${f}\``).join(", ")}`, "");
+    out.push(`Selected ${report.tests.selected.length} related test file(s)${ran ? "" : " (not run)"}: ${report.tests.selected.map((t) => `\`${where(t, multi)}\``).join(", ")}`, "");
     if (failed.length) {
       out.push("| Failed test | File | Message |", "|---|---|---|");
-      for (const r of failed) out.push(`| ${cell(r.name)} | \`${cell(r.file)}\` | ${cell(short(r.message ?? ""))} |`);
+      for (const r of failed) out.push(`| ${cell(r.name)} | \`${cell(where(r, multi))}\` | ${cell(short(r.message ?? ""))} |`);
       out.push("");
     } else if (ran) out.push("All related tests passed.", "");
   }
@@ -86,10 +92,10 @@ export function toMarkdown(report: Report, diagnostics: string[] = []): string {
   return out.join("\n");
 }
 
-/** Short plain text for AI agents. */
-export function toAgentText(report: Report, diagnostics: string[] = []): string {
+/** Short plain text for AI agents. `diagnostics` defaults to the report's own. */
+export function toAgentText(report: Report, diagnostics: string[] = report.diagnostics): string {
   const s = report.summary;
-  const multi = new Set(report.usages.map((u) => u.consumer)).size > 1;
+  const multi = isMulti(report);
   const out: string[] = [];
   out.push(`API Domino verdict: ${VERDICT_TEXT[s.verdict]} (risk ${report.risk.level}, score ${report.risk.score})`);
   const count = (sev: string) => report.changes.filter((c) => c.severity === sev).length;
@@ -100,18 +106,18 @@ export function toAgentText(report: Report, diagnostics: string[] = []): string 
   const wobbling = report.usages.filter((u) => u.confidence === "potential");
   if (fallen.length) {
     out.push(`Fallen (confirmed, ${s.fallen} file(s)):`);
-    for (const u of fallen) out.push(`- ${usageFile(u, multi)}:${u.line}  ${short(u.evidence, 140)}`);
+    for (const u of fallen) out.push(`- ${where(u, multi)}:${u.line}  ${short(u.evidence, 140)}`);
   }
   if (wobbling.length) {
     out.push(`Wobbling (potential, check by hand, ${s.wobbling} file(s)):`);
-    for (const u of wobbling) out.push(`- ${usageFile(u, multi)}:${u.line}  ${short(u.evidence, 140)}`);
+    for (const u of wobbling) out.push(`- ${where(u, multi)}:${u.line}  ${short(u.evidence, 140)}`);
   }
   const failed = report.tests.results.filter((r) => r.status === "failed");
   if (report.tests.results.length) {
     out.push(`Related tests: ${s.relatedTests} file(s), ${failed.length} failed test(s)`);
-    for (const r of failed) out.push(`- ${r.file} > ${r.name}: ${short(r.message ?? "", 140)}`);
+    for (const r of failed) out.push(`- ${where(r, multi)} > ${r.name}: ${short(r.message ?? "", 140)}`);
   } else if (report.tests.selected.length) {
-    out.push(`Related tests (not run): ${report.tests.selected.join(", ")}`);
+    out.push(`Related tests (not run): ${report.tests.selected.map((t) => where(t, multi)).join(", ")}`);
   }
   const fix = suggestion(report);
   if (fix) out.push(`Suggested fix: ${fix.replace(/\n/g, "\n  ")}`);
@@ -119,7 +125,7 @@ export function toAgentText(report: Report, diagnostics: string[] = []): string 
   return `${out.join("\n")}\n`;
 }
 
-export function formatReport(report: Report, format: ReportFormat, diagnostics: string[] = []): string {
+export function formatReport(report: Report, format: ReportFormat, diagnostics: string[] = report.diagnostics): string {
   if (format === "json") return toJson(report);
   if (format === "md") return toMarkdown(report, diagnostics);
   return toAgentText(report, diagnostics);

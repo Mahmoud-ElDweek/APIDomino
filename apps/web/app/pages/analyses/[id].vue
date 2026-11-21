@@ -25,6 +25,7 @@ onBeforeUnmount(() => clearTimeout(timer));
 const report = computed(() => analysis.value?.report ?? null);
 const changesById = computed(() => new Map((report.value?.changes ?? []).map((c) => [c.id, c])));
 const failedTests = computed(() => report.value?.tests.results.filter((t) => t.status === "failed") ?? []);
+const multiConsumer = computed(() => new Set(report.value?.tests.selected.map((t) => t.consumer) ?? []).size > 1);
 const endpoint = (c: Change | undefined) => (c?.path ? `${c.method} ${c.path}` : "(spec)");
 const cards = computed(() => {
   const s = report.value?.summary;
@@ -135,7 +136,7 @@ const cards = computed(() => {
         <h2 class="mb-2 font-semibold">Related tests</h2>
         <p v-if="report.tests.selected.length === 0" class="text-sm text-slate-500">No related tests selected{{ analysis?.runTests ? "" : " (tests were skipped)" }}.</p>
         <ul v-else class="space-y-1 text-sm">
-          <li v-for="f in report.tests.selected" :key="f" class="font-mono text-xs">{{ f }}</li>
+          <li v-for="t in report.tests.selected" :key="t.consumer + t.file" class="font-mono text-xs">{{ t.file }}<span v-if="multiConsumer" class="text-slate-400"> ({{ t.consumer }})</span></li>
         </ul>
         <ul v-if="failedTests.length" class="mt-3 space-y-2">
           <li v-for="t in failedTests" :key="t.file + t.name" class="rounded border border-red-200 bg-red-50 p-2 text-sm">
@@ -145,10 +146,10 @@ const cards = computed(() => {
         </ul>
       </section>
 
-      <details v-if="analysis?.diagnostics?.length" class="text-sm text-slate-600">
+      <details v-if="report.diagnostics.length" class="text-sm text-slate-600">
         <summary class="cursor-pointer">Diagnostics</summary>
         <ul class="mt-1 list-disc pl-5">
-          <li v-for="d in analysis.diagnostics" :key="d">{{ d }}</li>
+          <li v-for="d in report.diagnostics" :key="d">{{ d }}</li>
         </ul>
       </details>
       <p class="text-xs text-slate-400">Change detection powered by oasdiff (Apache-2.0).</p>

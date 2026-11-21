@@ -15,7 +15,7 @@ This folder is **packaging only**. All logic lives in `packages/` and is bundled
 
 ## Requirements
 
-- Node.js 22.12 or newer and git on `PATH`.
+- Node.js 20.19 or newer and git on `PATH`.
 - An `api-domino.config.yaml` in the project (or one of its parent folders). See the root `README.md`.
 - oasdiff downloads automatically on first use (checksum verified), or set `API_DOMINO_OASDIFF_PATH`.
 - For the typed check, the consumer's dependencies must be installed (it uses the consumer's `vue-tsc`).

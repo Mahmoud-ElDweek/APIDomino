@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { copyConsumer, type ConsumerCopy } from "@api-domino/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { runtimeNode } from "./runtime.js";
 
 /** Runs action/run.mjs exactly as the composite action does, with simulated GitHub env files. */
 const repo = join(import.meta.dirname, "..");
@@ -34,7 +35,7 @@ describe("GitHub Action runner (action/run.mjs) on a simulated pull request", ()
   afterAll(async () => project?.dispose());
 
   it("writes the step summary, the JSON report and outputs; exit-code follows failOn", () => {
-    const res = spawnSync(process.execPath, [join(repo, "action", "run.mjs")], {
+    const res = spawnSync(runtimeNode, [join(repo, "action", "run.mjs")], {
       cwd: project.dir,
       encoding: "utf8",
       env: {

@@ -9,7 +9,8 @@
  */
 
 export type Severity = "breaking" | "warning" | "info";
-export type Location = "request" | "response" | "parameter" | "endpoint";
+/** "spec" = a spec-level change with no endpoint (e.g. api-version-changed). */
+export type Location = "request" | "response" | "parameter" | "endpoint" | "spec";
 export type ChangeKind = "removed" | "added" | "type-changed" | "required-changed" | "other";
 export type Confidence = "confirmed" | "potential";
 
@@ -30,6 +31,16 @@ export interface Change {
   kind: ChangeKind;
   /** Human-readable text from oasdiff. */
   message: string;
+  /** Set when the change matches an `accepted` entry in the config (an intentional break). */
+  accepted?: Acceptance;
+}
+
+/** An intentional breaking change the team agreed to. Accepted changes don't affect score or verdict. */
+export interface Acceptance {
+  reason: string;
+  /** ISO date (YYYY-MM-DD) after which the acceptance stops applying. */
+  until?: string;
+  by?: string;
 }
 
 /** A place in a consumer that depends on a change. */
@@ -71,26 +82,41 @@ export interface Graph {
 export type TestStatus = "passed" | "failed" | "skipped";
 
 export interface TestResult {
+  /** Consumer name from config. */
+  consumer: string;
   /** Test file path relative to the consumer root. */
   file: string;
   /** Full test name, e.g. "ProductDetails > shows the product id". */
   name: string;
   status: TestStatus;
   message?: string;
+  /** Failed, then passed on the single rerun. Flaky tests don't count as failed. */
+  flaky?: boolean;
+}
+
+/** A related test file selected for a consumer. */
+export interface SelectedTest {
+  consumer: string;
+  /** Relative to the consumer root. */
+  file: string;
 }
 
 export type RiskLevel = "none" | "low" | "medium" | "high";
 export type Verdict = "safe" | "review-required" | "blocked";
 
+export const REPORT_VERSION = 2 as const;
+
 export interface Report {
-  version: 1;
+  version: typeof REPORT_VERSION;
   generatedAt: string;
   base: string;
   head: string;
   changes: Change[];
   usages: Usage[];
   graph: Graph;
-  tests: { selected: string[]; results: TestResult[] };
+  tests: { selected: SelectedTest[]; results: TestResult[] };
+  /** Warnings and confidence notes (skipped or weakened strategies, unmapped errors, ...). */
+  diagnostics: string[];
   risk: { score: number; level: RiskLevel; perChange: Record<string, number> };
   summary: {
     firstDominoes: number;

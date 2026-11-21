@@ -8,72 +8,110 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
-    name: Test (${{ matrix.os }})
+  lint:
+    name: Lint workflows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint:workflows
+
+  unit:
+    # The dev toolchain (Vitest 5, tsup, Nuxt) needs Node 22.12+.
+    name: Unit (${{ matrix.os }}, Node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [22, 24]
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
       - uses: pnpm/action-setup@v6
-
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
           cache: pnpm
-
       - name: Install
         run: pnpm install --frozen-lockfile
-
-      - name: Lint workflows and action
-        run: pnpm lint:workflows
-
       - name: Typecheck
         run: pnpm typecheck
-
       - name: Build
         run: pnpm build
-
       - name: Unit and integration tests
         run: pnpm test
-
       - name: Demo frontend tests (v1)
         run: pnpm --filter demo-frontend test
 
-      - name: End-to-end demo assertions
-        run: pnpm e2e
-
-  action:
-    name: Action smoke test
-    runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
+  e2e:
+    # The runtime (CLI, MCP server, plugin, Action) supports Node 20.19+. The e2e harness runs on
+    # Node 22 and executes the built artifacts with the Node under test (API_DOMINO_E2E_NODE).
+    name: E2E (${{ matrix.os }}, runtime Node ${{ matrix.runtime }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        runtime: ["20.19.0", "22", "24"]
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-
       - uses: pnpm/action-setup@v6
+      - name: Set up the runtime Node under test
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.runtime }}
+      - name: Remember the runtime Node
+        shell: bash
+        run: |
+          node --version
+          echo "API_DOMINO_E2E_NODE=$(node -p process.execPath)" >> "$GITHUB_ENV"
+      - name: Set up the toolchain Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: End-to-end demo assertions
+        env:
+          API_DOMINO_E2E_EXPECT_NODE: ${{ matrix.runtime }}
+        run: pnpm e2e
 
+  package-managers:
+    name: Demo installed with ${{ matrix.pm }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        pm: [npm, pnpm, yarn]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
-
-      - name: Install demo dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Run API Domino on the demo spec
-        uses: ./action
-        with:
-          spec: examples/demo-frontend/specs/openapi.v2.yaml
-          working-directory: examples/demo-frontend
-          fail-on: never
+      - name: Install and build API Domino
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Install the demo consumer with ${{ matrix.pm }} and analyze it
+        env:
+          API_DOMINO_E2E_PM: ${{ matrix.pm }}
+        run: pnpm --filter @api-domino/e2e exec vitest run package-managers.e2e.test.ts
 
   api:
     name: API + dashboard slice
@@ -99,29 +137,44 @@ jobs:
           --health-interval 2s --health-timeout 3s --health-retries 30
     steps:
       - uses: actions/checkout@v7
-
       - uses: pnpm/action-setup@v6
-
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
-
       - name: Install
         run: pnpm install --frozen-lockfile
-
       - name: Build packages
         run: pnpm build
-
       - name: Migrate and build the API
         run: |
           pnpm --filter @api-domino/api db:migrate
           pnpm --filter @api-domino/api build
-
       - name: Build the dashboard
         run: pnpm --filter @api-domino/web build
-
       - name: API produces the same report as the CLI
         env:
           API_DOMINO_E2E_SERVICES: "1"
         run: pnpm --filter @api-domino/e2e exec vitest run api.e2e.test.ts
+
+  action:
+    name: Action smoke test
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install demo dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Run API Domino on the demo spec
+        uses: ./action
+        with:
+          spec: examples/demo-frontend/specs/openapi.v2.yaml
+          working-directory: examples/demo-frontend
+          fail-on: never

@@ -15,7 +15,7 @@ const common = {
   bundle: true,
   platform: "node",
   format: "esm",
-  target: "node22",
+  target: "node20",
   logLevel: "warning",
   legalComments: "external",
   alias: {

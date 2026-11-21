@@ -97,7 +97,8 @@ export function normalizeOasdiffEntry(entry: OasdiffEntry): Change {
     severity: severityFromLevel(entry.level),
     method: (entry.operation ?? "").toUpperCase(),
     path: entry.path ?? "",
-    location: locationFromRuleId(entry.id),
+    // No endpoint (e.g. api-version-changed): a spec-level change.
+    location: entry.path ? locationFromRuleId(entry.id) : "spec",
     kind: kindFromRuleId(entry.id),
     message: entry.text,
   };

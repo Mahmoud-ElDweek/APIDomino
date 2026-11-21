@@ -95,7 +95,7 @@ describe("normalizeOasdiff (real oasdiff v1.39.0 output)", () => {
 
   it("nested array path and spec-level changes", () => {
     expect(byRule(main, "response-optional-property-removed").fieldPath).toBe("items[].price");
-    expect(byRule(main, "api-version-changed")).toMatchObject({ method: "", path: "", location: "endpoint", kind: "other" });
+    expect(byRule(main, "api-version-changed")).toMatchObject({ method: "", path: "", location: "spec", kind: "other" });
     expect(byRule(more, "request-body-became-required")).toMatchObject({ location: "request", kind: "required-changed" });
     expect(byRule(more, "request-body-became-required").fieldPath).toBeUndefined();
   });

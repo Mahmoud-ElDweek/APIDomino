@@ -59,10 +59,14 @@ Each entry says what the POC does today and what a full version would do.
 
 ## Reports and CLI
 
-- With several consumers, file paths in `tests.selected`/`tests.results` are prefixed with
-  `<consumer>:`, since there's no field for the consumer.
-- Diagnostics (skipped strategies, unmapped errors) are not part of the `Report` schema. They go to
-  stderr, a collapsible section in `md`, and a `Notes:` line in `agent`.
+- Report v2 moved diagnostics into the report and gave test results a `consumer` field. v1 reports are
+  read through `upgradeReport()` (no DB migration). Upgrading cannot recover a consumer name for a v1
+  report with no usages: it falls back to `app`.
+- Node 20.19 and 24 are verified in CI only (the development machine has a single Node 22). The e2e
+  harness itself always runs on Node 22; only the built artifacts run on the Node under test.
+- The package-manager e2e installs API Domino from packed tarballs with `overrides`/`resolutions`,
+  because the packages aren't published yet. Yarn is tested with the `node-modules` linker only (Yarn
+  PnP is out of scope).
 - Without a config file, the CLI assumes one `typescript-vue` consumer in the current directory and says so.
 
 ## MCP server and Claude Code plugin

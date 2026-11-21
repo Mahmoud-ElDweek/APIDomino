@@ -6,6 +6,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { copyConsumer, type ConsumerCopy } from "@api-domino/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { runtimeNode } from "./runtime.js";
 
 /** Verifies the bundled plugin: MCP server over real stdio, and the PostToolUse hook script. */
 const repo = join(import.meta.dirname, "..");
@@ -19,7 +20,7 @@ describe("plugin MCP server (bundled, stdio, SDK client)", () => {
     expect(existsSync(join(plugin, "dist", "mcp-server.js")), "run `pnpm build:plugin` first").toBe(true);
     client = new Client({ name: "e2e", version: "0" });
     await client.connect(
-      new StdioClientTransport({ command: process.execPath, args: [join(plugin, "dist", "mcp-server.js")], cwd: demo, stderr: "ignore" }),
+      new StdioClientTransport({ command: runtimeNode, args: [join(plugin, "dist", "mcp-server.js")], cwd: demo, stderr: "ignore" }),
     );
   });
   afterAll(async () => client?.close());
@@ -31,7 +32,8 @@ describe("plugin MCP server (bundled, stdio, SDK client)", () => {
     const report = JSON.parse(json!.text);
     expect(report.summary).toMatchObject({ fallen: 2, wobbling: 1, verdict: "blocked" });
     expect(report.summary.failedTests).toBeGreaterThanOrEqual(2);
-    expect(report.tests.selected).not.toContain("tests/ProductCard.spec.ts");
+    expect(report.tests.selected.map((t: { file: string }) => t.file)).not.toContain("tests/ProductCard.spec.ts");
+    expect(report.tests.selected.length).toBeGreaterThan(0);
   });
 
   it("get_related_tests returns the selected test files without running them", async () => {
@@ -47,7 +49,7 @@ describe("plugin hook check-spec.mjs (simulated PostToolUse payloads)", () => {
   let project: ConsumerCopy;
   const spec = () => join(project.dir, "specs", "openapi.yaml");
   const hook = (payload: unknown) =>
-    spawnSync(process.execPath, [join(plugin, "scripts", "check-spec.mjs")], {
+    spawnSync(runtimeNode, [join(plugin, "scripts", "check-spec.mjs")], {
       input: JSON.stringify(payload),
       encoding: "utf8",
       env: { ...process.env, CLAUDE_PROJECT_DIR: project.dir, CLAUDE_PLUGIN_ROOT: plugin },
@@ -87,7 +89,7 @@ describe("plugin hook check-spec.mjs (simulated PostToolUse payloads)", () => {
   });
 
   it("exits 0 (with a note) on internal failure", () => {
-    const res = spawnSync(process.execPath, [join(plugin, "scripts", "check-spec.mjs")], { input: "not json", encoding: "utf8" });
+    const res = spawnSync(runtimeNode, [join(plugin, "scripts", "check-spec.mjs")], { input: "not json", encoding: "utf8" });
     expect(res.status).toBe(0);
     expect(res.stderr).toMatch(/internal error.*not blocking/);
   });

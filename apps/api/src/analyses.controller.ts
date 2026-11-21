@@ -11,6 +11,7 @@ import {
   UseInterceptors,
 } from "@nestjs/common";
 import { FileFieldsInterceptor } from "@nestjs/platform-express";
+import { upgradeReport } from "@api-domino/core";
 import type { Queue } from "bullmq";
 import { PrismaService } from "./prisma.service.js";
 import { settings } from "./settings.js";
@@ -73,6 +74,7 @@ export class AnalysesController {
   async get(@Param("id") id: string) {
     const analysis = await this.prisma.analysis.findUnique({ where: { id }, omit: { baseSpec: true, headSpec: true } });
     if (!analysis) throw new NotFoundException(`Analysis ${id} not found.`);
-    return analysis;
+    // Reports stored by older versions are upgraded on read (no DB migration).
+    return { ...analysis, report: analysis.report ? upgradeReport(analysis.report) : null };
   }
 }

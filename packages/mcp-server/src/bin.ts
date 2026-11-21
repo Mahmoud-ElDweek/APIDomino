@@ -1,6 +1,13 @@
 #!/usr/bin/env node
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { isSupportedNode, nodeVersionError } from "@api-domino/core";
 import { createServer } from "./index.js";
+
+if (!isSupportedNode()) {
+  process.stderr.write(`api-domino MCP server: ${nodeVersionError()}
+`);
+  process.exit(2);
+}
 
 // stdout carries the MCP protocol: all logging must go to stderr.
 const server = createServer();

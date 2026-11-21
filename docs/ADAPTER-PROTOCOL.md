@@ -1,4 +1,4 @@
-# Adapter protocol (version 1)
+# Adapter protocol (version 2)
 
 An **adapter** analyses one consumer (a frontend, a mobile app, another service) and reports where it
 depends on the first dominoes found by core. Core knows nothing about any language; adapters do.
@@ -9,6 +9,20 @@ Two ways to run an adapter, same contract:
 |---|---|---|
 | Built-in | In-process: an object implementing `Adapter` from `@api-domino/core` | `typescript-vue`, `compile-check` |
 | External | Child process: JSON on stdin, JSON on stdout | Any language, any tool |
+
+## Versions
+
+| Version | Change shape in `changes` | Who speaks it |
+|---|---|---|
+| **2** (current) | `location` may be `"spec"` (spec-level changes such as `api-version-changed`); a change may carry `accepted: { reason, until?, by? }` | All built-in adapters |
+| 1 | No `"spec"` location, no `accepted` field | External adapters written for phase 1 |
+
+The output shape is the same in both versions.
+
+An external adapter declares the version it speaks in the config (`protocolVersion`, default `1`).
+For a v1 adapter, core converts the input down: **spec-level changes are dropped** (a v1 adapter can't
+represent them) and **`accepted` is stripped**. Built-in adapters accept v1 and v2 input, so
+`api-domino adapter <name>` works for callers of either version.
 
 ## TypeScript interface
 
@@ -23,7 +37,7 @@ interface Adapter {
 
 ```jsonc
 {
-  "protocolVersion": 1,
+  "protocolVersion": 2,                // 1 for adapters that declare protocolVersion: 1 (the default)
   "consumer": {
     "name": "web",                   // consumers[].name from api-domino.config.yaml
     "root": "/abs/path/to/consumer",  // absolute
@@ -101,6 +115,7 @@ consumers:
   - name: android
     root: ../android
     command: ["node", "tools/api-domino-kotlin-adapter.mjs"]   # external: any program
+    protocolVersion: 2                                          # default 1
 ```
 
 `command` is an argv list run without a shell, in the consumer root. `"node"` always means the Node

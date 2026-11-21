@@ -4,6 +4,9 @@
   "description": "api-domino command: know what falls before you push.",
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "bin": {
     "api-domino": "./dist/bin.js"
   },

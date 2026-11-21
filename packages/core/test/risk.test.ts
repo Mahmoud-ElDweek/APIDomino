@@ -33,7 +33,7 @@ describe("verdict", () => {
   const breaking = change("b", "breaking");
   const info = change("i", "info");
   it("blocked on a failed test or a fallen file on a breaking change", () => {
-    expect(verdictOf([info], [], [{ file: "t", name: "n", status: "failed" }])).toBe("blocked");
+    expect(verdictOf([info], [], [{ consumer: "web", file: "t", name: "n", status: "failed" }])).toBe("blocked");
     expect(verdictOf([breaking], [usage("b", "x", "confirmed")], [])).toBe("blocked");
   });
   it("review-required on wobbling usages or any breaking change", () => {

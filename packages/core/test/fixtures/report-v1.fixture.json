@@ -1,0 +1,195 @@
+{
+  "base": "upload:openapi.v1.yaml",
+  "head": "upload:openapi.v2.yaml",
+  "risk": {
+    "level": "high",
+    "score": 44,
+    "perChange": {
+      "933cfdfab20c": 44,
+      "db2d72bc92a3": 0
+    }
+  },
+  "graph": {
+    "edges": [
+      {
+        "to": "file:web:src/api/products.ts",
+        "from": "endpoint:GET /products/{id}",
+        "kind": "calls"
+      },
+      {
+        "to": "file:web:src/legacy/analytics.ts",
+        "from": "endpoint:GET /products/{id}",
+        "kind": "calls"
+      },
+      {
+        "to": "file:web:src/stores/product.ts",
+        "from": "file:web:src/api/products.ts",
+        "kind": "imports"
+      },
+      {
+        "to": "file:web:src/components/ProductDetails.vue",
+        "from": "file:web:src/stores/product.ts",
+        "kind": "imports"
+      },
+      {
+        "to": "file:web:src/services/CartService.ts",
+        "from": "file:web:src/api/products.ts",
+        "kind": "imports"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "endpoint:GET /products/{id}",
+        "kind": "endpoint",
+        "label": "GET /products/{id}"
+      },
+      {
+        "id": "file:web:src/api/products.ts",
+        "kind": "file",
+        "label": "src/api/products.ts",
+        "status": "safe"
+      },
+      {
+        "id": "file:web:src/legacy/analytics.ts",
+        "kind": "file",
+        "label": "src/legacy/analytics.ts",
+        "status": "wobbling"
+      },
+      {
+        "id": "file:web:src/components/ProductDetails.vue",
+        "kind": "file",
+        "label": "src/components/ProductDetails.vue",
+        "status": "fallen"
+      },
+      {
+        "id": "file:web:src/stores/product.ts",
+        "kind": "file",
+        "label": "src/stores/product.ts",
+        "status": "safe"
+      },
+      {
+        "id": "file:web:src/services/CartService.ts",
+        "kind": "file",
+        "label": "src/services/CartService.ts",
+        "status": "fallen"
+      }
+    ]
+  },
+  "tests": {
+    "results": [
+      {
+        "file": "tests/CartService.spec.ts",
+        "name": "CartService keys cart lines by product id",
+        "status": "failed",
+        "message": "AssertionError: expected [ { productId: undefined, …(3) } ] to deeply equal [ { productId: 42, …(3) } ]"
+      },
+      {
+        "file": "tests/CartService.spec.ts",
+        "name": "CartService computes the total",
+        "status": "passed"
+      },
+      {
+        "file": "tests/ProductDetails.spec.ts",
+        "name": "ProductDetails shows the product reference number",
+        "status": "failed",
+        "message": "AssertionError: expected 'Product #' to be 'Product #42' // Object.is equality"
+      },
+      {
+        "file": "tests/ProductDetails.spec.ts",
+        "name": "ProductDetails shows name and price",
+        "status": "passed"
+      },
+      {
+        "file": "tests/productStore.spec.ts",
+        "name": "product store loads a product and clears the loading flag",
+        "status": "passed"
+      }
+    ],
+    "selected": [
+      "tests/CartService.spec.ts",
+      "tests/ProductDetails.spec.ts",
+      "tests/productStore.spec.ts"
+    ]
+  },
+  "usages": [
+    {
+      "file": "src/components/ProductDetails.vue",
+      "line": 17,
+      "changeId": "933cfdfab20c",
+      "consumer": "web",
+      "evidence": "TS2339: Property 'id' does not exist on type '{ productId: number; name: string; price: number; }'.",
+      "strategy": "typed-check",
+      "confidence": "confirmed"
+    },
+    {
+      "file": "src/legacy/analytics.ts",
+      "line": 6,
+      "changeId": "933cfdfab20c",
+      "consumer": "web",
+      "evidence": "const productKey = res.data.id;  (reads `id` from the response of GET /products/{id})",
+      "strategy": "ast-scan",
+      "confidence": "potential"
+    },
+    {
+      "file": "src/services/CartService.ts",
+      "line": 14,
+      "changeId": "933cfdfab20c",
+      "consumer": "web",
+      "evidence": "TS2339: Property 'id' does not exist on type '{ productId: number; name: string; price: number; }'.",
+      "strategy": "typed-check",
+      "confidence": "confirmed"
+    },
+    {
+      "file": "src/services/CartService.ts",
+      "line": 19,
+      "changeId": "933cfdfab20c",
+      "consumer": "web",
+      "evidence": "TS2339: Property 'id' does not exist on type '{ productId: number; name: string; price: number; }'.",
+      "strategy": "typed-check",
+      "confidence": "confirmed"
+    },
+    {
+      "file": "src/services/CartService.ts",
+      "line": 20,
+      "changeId": "933cfdfab20c",
+      "consumer": "web",
+      "evidence": "TS2339: Property 'id' does not exist on type '{ productId: number; name: string; price: number; }'.",
+      "strategy": "typed-check",
+      "confidence": "confirmed"
+    }
+  ],
+  "changes": [
+    {
+      "id": "933cfdfab20c",
+      "kind": "removed",
+      "path": "/products/{id}",
+      "method": "GET",
+      "ruleId": "response-required-property-removed",
+      "message": "removed the required property `id` from the response with the `200` status",
+      "location": "response",
+      "severity": "breaking",
+      "fieldPath": "id"
+    },
+    {
+      "id": "db2d72bc92a3",
+      "kind": "added",
+      "path": "/products/{id}",
+      "method": "GET",
+      "ruleId": "response-required-property-added",
+      "message": "added the required property `productId` to the response with the `200` status",
+      "location": "response",
+      "severity": "info",
+      "fieldPath": "productId"
+    }
+  ],
+  "summary": {
+    "fallen": 2,
+    "verdict": "blocked",
+    "wobbling": 1,
+    "failedTests": 2,
+    "relatedTests": 3,
+    "firstDominoes": 2
+  },
+  "version": 1,
+  "generatedAt": "2026-11-21T15:53:43.381Z"
+}

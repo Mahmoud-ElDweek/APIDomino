@@ -27,6 +27,25 @@ describe("adapter protocol", () => {
     expect(out.diagnostics).toEqual(["hi"]);
   });
 
+  it("sends v1 input by default and v2 when the adapter declares it", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "api-domino-ext-"));
+    const script = join(dir, "version-adapter.mjs");
+    await writeFile(
+      script,
+      `let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const i=JSON.parse(s);` +
+        `process.stdout.write(JSON.stringify({usages:[],graph:{nodes:[],edges:[]},diagnostics:["v"+i.protocolVersion+":"+i.changes.length]}))});`,
+    );
+    const v2Input: AdapterInput = {
+      ...input,
+      protocolVersion: 2,
+      changes: [
+        { id: "s", ruleId: "api-version-changed", severity: "info", method: "", path: "", location: "spec", kind: "other", message: "m" },
+      ],
+    };
+    expect((await externalAdapter("old", ["node", script]).analyze(v2Input)).diagnostics).toEqual(["v1:0"]);
+    expect((await externalAdapter("new", ["node", script], undefined, 2).analyze(v2Input)).diagnostics).toEqual(["v2:1"]);
+  });
+
   it("reports a failing external adapter with its stderr", async () => {
     const adapter = externalAdapter("bad", ["node", "-e", "console.error('boom'); process.exit(3)"]);
     await expect(adapter.analyze(input)).rejects.toThrow(/exited with code 3: boom/);

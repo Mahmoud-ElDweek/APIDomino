@@ -1,13 +1,15 @@
 import { Ajv } from "ajv";
 import type { Change, Graph, Usage } from "./model.js";
 import { exec } from "./exec.js";
-import { graphSchema, usageSchema, changeSchema } from "./schema.js";
+import { changeSchema, changeSchemaV1, graphSchema, usageSchema } from "./schema.js";
 
-export const ADAPTER_PROTOCOL_VERSION = 1 as const;
+/** The protocol version built-in adapters speak. v1 external adapters still work (see toProtocolV1). */
+export const ADAPTER_PROTOCOL_VERSION = 2 as const;
+export type AdapterProtocolVersion = 1 | 2;
 
 /** What an adapter receives (stdin JSON for external adapters). See docs/ADAPTER-PROTOCOL.md. */
 export interface AdapterInput {
-  protocolVersion: typeof ADAPTER_PROTOCOL_VERSION;
+  protocolVersion: AdapterProtocolVersion;
   consumer: { name: string; root: string; options: Record<string, unknown> };
   specs: { base: string; head: string };
   changes: Change[];
@@ -28,11 +30,11 @@ export interface Adapter {
 
 const ajv = new Ajv({ allErrors: true, strict: false });
 
-const adapterInputSchema = {
+const inputSchema = (version: AdapterProtocolVersion) => ({
   type: "object",
   required: ["protocolVersion", "consumer", "specs", "changes"],
   properties: {
-    protocolVersion: { const: ADAPTER_PROTOCOL_VERSION },
+    protocolVersion: { const: version },
     consumer: {
       type: "object",
       required: ["name", "root", "options"],
@@ -43,9 +45,10 @@ const adapterInputSchema = {
       required: ["base", "head"],
       properties: { base: { type: "string" }, head: { type: "string" } },
     },
-    changes: { type: "array", items: changeSchema },
+    changes: { type: "array", items: version === 1 ? changeSchemaV1 : changeSchema },
   },
-} as const;
+});
+const adapterInputSchema = { oneOf: [inputSchema(1), inputSchema(2)] };
 
 const adapterOutputSchema = {
   type: "object",
@@ -57,7 +60,7 @@ const adapterOutputSchema = {
   },
 } as const;
 
-const validateInput = ajv.compile(adapterInputSchema);
+const validateInput = ajv.compile<unknown>(adapterInputSchema);
 const validateOutput = ajv.compile(adapterOutputSchema);
 
 function fail(what: string, errors: unknown): never {
@@ -75,17 +78,38 @@ export function parseAdapterOutput(json: unknown): AdapterOutput {
 }
 
 /**
- * An adapter that runs as a child process speaking the stdin/stdout JSON protocol.
- * `command` is argv (no shell), e.g. ["node", "my-adapter.mjs"].
+ * Converts v2 input for a v1 adapter: v1 has no "spec" location and no `accepted` field,
+ * so spec-level changes are dropped and acceptances stripped.
  */
-export function externalAdapter(name: string, command: string[], cwd?: string): Adapter {
+export function toProtocolV1(input: AdapterInput): AdapterInput {
+  return {
+    ...input,
+    protocolVersion: 1,
+    changes: input.changes
+      .filter((c) => c.location !== "spec")
+      .map(({ accepted: _accepted, ...rest }) => rest),
+  };
+}
+
+/**
+ * An adapter that runs as a child process speaking the stdin/stdout JSON protocol.
+ * `command` is argv (no shell), e.g. ["node", "my-adapter.mjs"]. `protocolVersion` is what the
+ * adapter declares in config (default 1); core sends input in that version.
+ */
+export function externalAdapter(
+  name: string,
+  command: string[],
+  cwd?: string,
+  protocolVersion: AdapterProtocolVersion = 1,
+): Adapter {
   const [program, ...args] = command;
   if (!program) throw new Error(`External adapter "${name}" has an empty command.`);
   return {
     name,
     async analyze(input) {
       const bin = program === "node" ? process.execPath : program;
-      const result = await exec(bin, args, { cwd: cwd ?? input.consumer.root, input: JSON.stringify(input) });
+      const sent = protocolVersion === 1 ? toProtocolV1(input) : { ...input, protocolVersion: 2 as const };
+      const result = await exec(bin, args, { cwd: cwd ?? input.consumer.root, input: JSON.stringify(sent) });
       if (result.code !== 0) {
         throw new Error(
           `Adapter "${name}" exited with code ${result.code}: ${result.stderr.trim().slice(0, 2000) || "(no stderr)"}`,

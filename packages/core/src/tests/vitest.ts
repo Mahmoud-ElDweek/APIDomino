@@ -44,7 +44,7 @@ function status(s: string): TestResult["status"] {
 }
 
 /** Parses Vitest's `--reporter=json` output. */
-export function parseVitestJson(json: VitestJson, root: string): ParsedTestRun {
+export function parseVitestJson(json: VitestJson, root: string, consumer = "app"): ParsedTestRun {
   const selected: string[] = [];
   const results: TestResult[] = [];
   for (const file of json.testResults ?? []) {
@@ -52,14 +52,14 @@ export function parseVitestJson(json: VitestJson, root: string): ParsedTestRun {
     selected.push(f);
     for (const a of file.assertionResults ?? []) {
       const name = a.fullName ?? [...(a.ancestorTitles ?? []), a.title].join(" > ");
-      const r: TestResult = { file: f, name, status: status(a.status) };
+      const r: TestResult = { consumer, file: f, name, status: status(a.status) };
       const msg = (a.failureMessages ?? []).join("\n").split("\n")[0]?.trim();
       if (r.status === "failed" && msg) r.message = msg;
       results.push(r);
     }
     // A file that failed to load has no assertions; report it as one failed test so it is never hidden.
     if ((file.assertionResults ?? []).length === 0 && file.status === "failed") {
-      results.push({ file: f, name: "(test file failed to run)", status: "failed", message: file.message?.split("\n")[0] });
+      results.push({ consumer, file: f, name: "(test file failed to run)", status: "failed", message: file.message?.split("\n")[0] });
     }
   }
   return { selected: [...new Set(selected)].sort(), results };
@@ -83,6 +83,8 @@ const SELECT_ONLY_PATTERN = "^api-domino:select-only$";
 
 export interface VitestRunOptions {
   root: string;
+  /** Consumer name recorded on each TestResult. */
+  consumer?: string;
   /** Changed / chain files, relative to root. */
   files: string[];
   /** Extra environment, e.g. API_DOMINO_SPEC. */
@@ -110,7 +112,7 @@ export async function runVitestRelated(opts: VitestRunOptions): Promise<ParsedTe
     if (!existsSync(out)) {
       throw new Error(`Vitest did not write a report (exit ${res.code}): ${(res.stderr || res.stdout).trim().slice(0, 800)}`);
     }
-    return parseVitestJson(JSON.parse(await readFile(out, "utf8")) as VitestJson, opts.root);
+    return parseVitestJson(JSON.parse(await readFile(out, "utf8")) as VitestJson, opts.root, opts.consumer);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

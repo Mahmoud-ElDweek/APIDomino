@@ -4,6 +4,9 @@
   "description": "API Domino core: deterministic API change detection, impact analysis, risk scoring and reporting.",
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {

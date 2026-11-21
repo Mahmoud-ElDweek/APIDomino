@@ -4,8 +4,8 @@ import { ADAPTER_PROTOCOL_VERSION, externalAdapter } from "./adapter.js";
 import { compileCheckAdapter } from "./adapters/compile-check.js";
 import type { ApiDominoConfig, ConsumerConfig } from "./config.js";
 import { endpointNodeId } from "./graph-ids.js";
-import type { Change, Graph, GraphEdge, GraphNode, Report, TestResult, Usage } from "./model.js";
-import { UNMAPPED_CHANGE_ID } from "./model.js";
+import type { Change, Graph, GraphEdge, GraphNode, Report, SelectedTest, TestResult, Usage } from "./model.js";
+import { REPORT_VERSION, UNMAPPED_CHANGE_ID } from "./model.js";
 import { OasdiffProvider, type DiffProvider } from "./oasdiff/provider.js";
 import { scoreRisk, verdictOf } from "./risk.js";
 import { validateReport } from "./schema.js";
@@ -45,7 +45,9 @@ export const UNMAPPED_CHANGE: Change = {
 };
 
 export function resolveAdapter(consumer: ConsumerConfig, adapters: Record<string, Adapter>): Adapter {
-  if (consumer.command) return externalAdapter(consumer.adapter ?? consumer.name, consumer.command, consumer.root);
+  if (consumer.command) {
+    return externalAdapter(consumer.adapter ?? consumer.name, consumer.command, consumer.root, consumer.protocolVersion ?? 1);
+  }
   const name = consumer.adapter!;
   const adapter = adapters[name];
   if (!adapter) {
@@ -104,7 +106,7 @@ export function chainFiles(graph: Graph, endpointId: string, consumer: string): 
 }
 
 interface TestOutcome {
-  selected: string[];
+  selected: SelectedTest[];
   results: TestResult[];
   failedByChange: Record<string, number>;
 }
@@ -136,7 +138,7 @@ async function runTestsForConsumer(
 
   const env = { API_DOMINO_SPEC: headSpec };
   log(`Running related tests for ${consumer.name} (${all.length} chain file(s))...`);
-  const run = await runVitestRelated({ root: consumer.root, files: all, env });
+  const run = await runVitestRelated({ root: consumer.root, consumer: consumer.name, files: all, env });
 
   // Attribute failed tests to changes. With one distinct chain set, everything belongs to it;
   // otherwise select (without running) per distinct set.
@@ -152,7 +154,7 @@ async function runTestsForConsumer(
     const related = relatedBySet.get(files.join("\n"));
     failedByChange[id] = related ? run.results.filter((r) => r.status === "failed" && related.has(r.file)).length : 0;
   }
-  return { selected: run.selected, results: run.results, failedByChange };
+  return { selected: run.selected.map((file) => ({ consumer: consumer.name, file })), results: run.results, failedByChange };
 }
 
 /** Related test files for changed files, without running any test (MCP `get_related_tests`). */
@@ -211,16 +213,14 @@ export async function analyze(opts: AnalyzeOptions): Promise<AnalyzeResult> {
   const allChanges = usages.some((u) => u.changeId === UNMAPPED_CHANGE_ID) ? [...changes, UNMAPPED_CHANGE] : changes;
   const graph = mergeGraphs(graphs);
 
-  const multi = config.consumers.length > 1;
-  const selected: string[] = [];
+  const selected: SelectedTest[] = [];
   const results: TestResult[] = [];
   const failedByChange: Record<string, number> = {};
   if (opts.runTests !== false && allChanges.length > 0) {
     for (const consumer of config.consumers) {
       const t = await runTestsForConsumer(consumer, config, graph, allChanges, specs.head.path, diagnostics, log);
-      const prefix = (f: string) => (multi ? `${consumer.name}:${f}` : f);
-      selected.push(...t.selected.map(prefix));
-      results.push(...t.results.map((r) => ({ ...r, file: prefix(r.file) })));
+      selected.push(...t.selected);
+      results.push(...t.results);
       for (const [id, n] of Object.entries(t.failedByChange)) failedByChange[id] = (failedByChange[id] ?? 0) + n;
     }
   }
@@ -231,7 +231,7 @@ export async function analyze(opts: AnalyzeOptions): Promise<AnalyzeResult> {
   const wobblingFiles = new Set(usages.filter((u) => u.confidence === "potential").map(fileKey).filter((f) => !fallenFiles.has(f)));
 
   const report: Report = {
-    version: 1,
+    version: REPORT_VERSION,
     generatedAt: new Date().toISOString(),
     base: specs.base.ref,
     head: specs.head.ref,
@@ -248,6 +248,7 @@ export async function analyze(opts: AnalyzeOptions): Promise<AnalyzeResult> {
       failedTests: results.filter((r) => r.status === "failed").length,
       verdict: verdictOf(allChanges, usages, results),
     },
+    diagnostics,
   };
   return { report: validateReport(report), diagnostics };
 }

@@ -77,7 +77,12 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (layers, data flow, ri
 
 ## Requirements
 
-- Node.js 22.12+ and pnpm 10 (`corepack enable` gives you the pinned pnpm).
+- **Using API Domino** (CLI, MCP server, plugin, Action): Node.js **20.19 or newer**. `api-domino doctor`
+  checks it, and the CLI refuses older versions with a clear message. Nothing in the runtime needs a
+  newer Node; 20.19 is the oldest Node 20 release its dependencies support. CI runs the built CLI's
+  end-to-end tests on Node 20.19.0, 22 and 24, on Linux, macOS and Windows.
+- **Contributing** (building and testing this repo): Node.js **22.12+** (Vitest 5, tsup and Nuxt need it)
+  and pnpm 10 (`corepack enable` gives you the pinned pnpm).
 - git on `PATH` (for `git:<ref>:<path>` specs).
 - Docker, only for the dashboard.
 - oasdiff is downloaded on first use (v1.39.0, checksum-verified, cached in your user cache dir), or

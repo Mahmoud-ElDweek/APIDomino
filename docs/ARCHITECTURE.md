@@ -135,7 +135,11 @@ or `never`), `2` tool error.
 
 ## Report formats
 
-- `json`: the `Report` (`packages/core/src/model.ts`, schema exported as `reportSchema`).
+- `json`: the `Report` (`packages/core/src/model.ts`, schema exported as `reportSchema`). The current
+  version is **2**: it includes `diagnostics` (skipped or weakened strategies), a `consumer` on every
+  test result and selected test, `location: "spec"` for spec-level changes, and room for `flaky` tests
+  and `accepted` changes. `upgradeReport()` reads v1 reports as v2; the dashboard API uses it for every
+  stored report.
 - `md`: for PR comments and `$GITHUB_STEP_SUMMARY`. Summary table, first dominoes, fallen and wobbling
   tables with evidence, chains, tests and a suggested fix.
 - `agent`: short plain text for AI agents. Verdict, first dominoes, files with line numbers, failed tests,

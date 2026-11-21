@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
+  MIN_NODE_VERSION,
   OASDIFF_VERSION,
   analyze,
   compileCheckAdapter,
@@ -12,6 +13,8 @@ import {
   findConfig,
   findVitest,
   formatReport,
+  isSupportedNode,
+  nodeVersionError,
   loadConfig,
   resolveConfig,
   oasdiffAssetName,
@@ -128,9 +131,8 @@ async function cmdDoctor(args: string[], io: Io): Promise<number> {
     io.stdout(`[missing] ${t}\n`);
   };
 
-  const [maj = 0, min = 0] = process.versions.node.split(".").map(Number);
-  if (maj > 22 || (maj === 22 && min >= 12)) ok(`node ${process.versions.node}`);
-  else bad(`node ${process.versions.node}: Node 22.12 or newer is required`);
+  if (isSupportedNode()) ok(`node ${process.versions.node} (minimum ${MIN_NODE_VERSION})`);
+  else bad(nodeVersionError());
 
   try {
     const git = await exec("git", ["--version"]);
@@ -211,6 +213,11 @@ async function cmdDoctor(args: string[], io: Io): Promise<number> {
 /** Entry point. Returns the process exit code: 0 safe, 1 failOn reached, 2 tool error. */
 export async function main(argv: string[], io: Io = defaultIo()): Promise<number> {
   const [command, ...rest] = argv;
+  if (!isSupportedNode() && command !== "doctor") {
+    io.stderr(`api-domino: ${nodeVersionError()}
+`);
+    return 2;
+  }
   try {
     if (!command || command === "--help" || command === "-h" || command === "help") {
       io.stdout(HELP);
