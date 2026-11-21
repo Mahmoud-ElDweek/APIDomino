@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true,
+    "paths": { "@api-domino/core": ["../core/src/index.ts"] }
+  },
+  "include": ["src", "test"]
+}

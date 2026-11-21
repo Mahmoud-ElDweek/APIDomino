@@ -1,0 +1,36 @@
+{
+  "name": "@api-domino/adapter-typescript-vue",
+  "version": "0.1.0",
+  "description": "API Domino consumer adapter for TypeScript + Vue: typed check (vue-tsc) and AST scan (ts-morph).",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@api-domino/core": "workspace:*",
+    "@vue/compiler-sfc": "3.5.46",
+    "graphology": "0.26.0",
+    "graphology-shortest-path": "2.1.0",
+    "openapi-typescript": "7.13.0",
+    "ts-morph": "28.0.0",
+    "typescript": "5.9.3",
+    "vue-tsc": "3.3.14"
+  },
+  "devDependencies": {
+    "graphology-types": "0.24.8"
+  }
+}

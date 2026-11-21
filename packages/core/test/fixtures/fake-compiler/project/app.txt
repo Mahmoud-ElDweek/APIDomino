@@ -1,0 +1,4 @@
+use name
+use price
+use ghost
+use id

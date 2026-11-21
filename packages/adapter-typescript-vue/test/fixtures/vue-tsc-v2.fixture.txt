@@ -1,0 +1,4 @@
+src/components/ProductDetails.vue(17,40): error TS2339: Property 'id' does not exist on type '{ productId: number; name: string; price: number; }'.
+src/services/CartService.ts(14,45): error TS2339: Property 'id' does not exist on type '{ productId: number; name: string; price: number; }'.
+src/services/CartService.ts(19,49): error TS2339: Property 'id' does not exist on type '{ productId: number; name: string; price: number; }'.
+src/services/CartService.ts(20,28): error TS2339: Property 'id' does not exist on type '{ productId: number; name: string; price: number; }'.

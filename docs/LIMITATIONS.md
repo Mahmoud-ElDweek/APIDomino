@@ -17,3 +17,28 @@ Each entry says what the POC does today and what a full version would do.
   presentation hint, not analysis.
 - **Spec-level changes** (e.g. `api-version-changed`) have no endpoint; they get `location: "endpoint"`
   with empty `method`/`path`, because the `Location` type has no "spec" value.
+
+## Consumer analysis (typescript-vue adapter)
+
+- **Typed check needs an installed consumer.** It reuses the consumer's `node_modules` (linked into a
+  temp copy) and its `vue-tsc`. Without `node_modules` the typed check is skipped with a diagnostic, and
+  only the heuristic AST scan runs.
+- **Error mapping is name-based.** A new compiler error is tied to a change when a quoted name in the
+  message, or a field access on the source line, equals a changed field's leaf name; then by endpoint
+  path in the message. Two changed fields with the same leaf name (e.g. `id` on two endpoints) can be
+  confused. Unmappable errors are kept as usages of the synthetic `unmapped` change, never dropped.
+- **Baseline identity includes the message.** A pre-existing error whose text changes because a type
+  changed shows up as new. That is arguably correct (the change affected it) but may surprise.
+- **AST scan is deliberately narrow.** It recognizes `x.get|post|...(url)`, `x.GET|POST|...(url)`
+  (openapi-fetch), and `fetch|$fetch|ofetch|useFetch|ky(url, { method })`. It does not follow URLs
+  built in another function, axios config-object calls (`axios({ url })`), or wrapper functions. It
+  looks for reads of removed/retyped **response** fields only, in the same function as the call (or the
+  same file for top-level code and `.vue` templates). Request-side changes are found only by the typed
+  check.
+- **Import graph** resolves relative imports, extension-less and `.js`-suffixed TS imports, `.vue`
+  files, `index` files and simple tsconfig `paths` aliases (`"@/*": ["./src/*"]`). It does not follow
+  tsconfig `extends`, package `exports`, or Vite `resolve.alias`.
+- **Chains** use the shortest import path from the affected file to a file that calls the endpoint. If
+  no path exists, the file is linked straight to the endpoint with a `uses-field` edge.
+- **Generic `compile-check`** treats `node` specially (it means the running Node). Other programs are
+  started without a shell, so on Windows a `.cmd` shim (e.g. `npx`) must be called as `node <script>`.
