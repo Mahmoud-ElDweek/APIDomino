@@ -1,0 +1,32 @@
+{
+  "name": "separate-repos-frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Frontend in its own repo: API Domino checks it against the backend spec with a lock file (check/sync).",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "gen:types": "openapi-typescript specs/openapi.yaml -o src/api/schema.d.ts",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "axios": "1.21.1",
+    "openapi-fetch": "0.17.0",
+    "pinia": "4.1.0",
+    "vue": "3.5.46"
+  },
+  "devDependencies": {
+    "@api-domino/cli": "workspace:*",
+    "@vitejs/plugin-vue": "6.0.11",
+    "@vue/test-utils": "2.6.0",
+    "jsdom": "29.1.1",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3",
+    "vite": "8.3.8",
+    "vitest": "4.1.12",
+    "vue-tsc": "3.3.14",
+    "yaml": "2.9.1"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "source": "../backend/openapi.yaml",
+  "fetchedAt": "2026-11-21T20:39:25.201Z",
+  "sha256": "35625ea3060c02ba275921f842ec9409852be3ff17c2342f46d3b563d095b96b",
+  "specPath": "specs/openapi.yaml",
+  "generator": "openapi-typescript"
+}

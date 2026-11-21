@@ -161,6 +161,22 @@ or `never`), `2` tool error.
 - `agent`: short plain text for AI agents. Verdict, first dominoes, files with line numbers, failed tests,
   and a fix direction (e.g. "keep `id` as deprecated alongside `productId`, or update these files").
 
+## Separate repos: lock file, check and sync
+
+When the backend is in another repository, the consumer keeps a **saved copy** of the backend spec
+(`lock.specPath`, default `specs/openapi.yaml`) and `api-domino.lock.json` (redacted source,
+`fetchedAt`, `sha256`, generator). `spec.base: lock` means "the saved copy".
+
+- `check`: head = the configured live source, base = the saved copy. If the live spec's hash equals the
+  lock, it prints "up to date" without analyzing. Otherwise it runs the full analysis. It changes nothing.
+- `sync`: prints the check result, then writes the new spec to `lock.specPath`, asks each adapter that
+  supports it to regenerate the consumer's types (`Adapter.generate`), and updates the lock. It never
+  touches other source files.
+
+The recommended setup is that the backend's CI publishes the spec (committed, as a release asset, or as an
+npm package) and frontends `check` against it on PRs and nightly. See
+`examples/separate-repos/`.
+
 ## API and dashboard (thin slice)
 
 ```mermaid

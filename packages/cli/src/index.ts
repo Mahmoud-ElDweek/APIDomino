@@ -6,6 +6,8 @@ import {
   MIN_NODE_VERSION,
   OASDIFF_VERSION,
   analyze,
+  check,
+  sync,
   compileCheckAdapter,
   defaultConfig,
   ensureOasdiff,
@@ -29,6 +31,7 @@ import {
   toJson,
   userCacheDir,
   type Adapter,
+  type AnalyzeResult,
   type ApiDominoConfig,
   type FailOn,
   type ReportFormat,
@@ -63,10 +66,15 @@ Usage:
   api-domino analyze [--base <spec>] [--head <spec>] [--config api-domino.config.yaml]
                      [--format json|md|agent] [--out <file>] [--json-out <file>]
                      [--no-tests] [--fail-on blocked|review-required|never] [--quiet]
+  api-domino check [--head <spec>] [--config <file>] [--format json|md|agent] [--no-tests] ...
+                                The live spec source (spec.head) against api-domino.lock.json; changes nothing
+  api-domino sync [--dry-run] [--no-tests] [--config <file>]
+                                Show the check, then save the spec, regenerate types and update the lock
   api-domino adapter <name>     Run a built-in adapter over the stdin/stdout protocol
   api-domino doctor [--install] Check oasdiff, node, git and the config; --install downloads oasdiff
 
-A spec is a file path or git:<ref>:<path> (e.g. git:main:specs/openapi.yaml).
+A spec is a file path, git:<ref>:<path> (e.g. git:main:specs/openapi.yaml), an https:// URL, or "lock".
+Remote sources (url, git, npm) and credentials: see docs/SPEC-SOURCES.md.
 Exit codes: 0 safe, 1 verdict reached failOn (default: blocked), 2 tool error.
 `;
 
@@ -75,48 +83,121 @@ async function writeOut(file: string, text: string): Promise<void> {
   await writeFile(file, redact(text), "utf8");
 }
 
-async function cmdAnalyze(args: string[], io: Io): Promise<number> {
-  const { values } = parseArgs({
-    args,
-    options: {
-      base: { type: "string" },
-      head: { type: "string" },
-      config: { type: "string" },
-      format: { type: "string", default: "md" },
-      out: { type: "string" },
-      "json-out": { type: "string" },
-      "no-tests": { type: "boolean", default: false },
-      "fail-on": { type: "string" },
-      quiet: { type: "boolean", default: false },
-    },
-    strict: true,
-  });
-  const format = values.format as ReportFormat;
+const reportOptions = {
+  config: { type: "string" },
+  head: { type: "string" },
+  format: { type: "string", default: "md" },
+  out: { type: "string" },
+  "json-out": { type: "string" },
+  "no-tests": { type: "boolean", default: false },
+  "fail-on": { type: "string" },
+  quiet: { type: "boolean", default: false },
+} as const;
+
+type ReportValues = { format?: string; out?: string; "json-out"?: string; "fail-on"?: string; quiet?: boolean };
+
+function parseFormat(values: ReportValues): { format: ReportFormat; failOn?: FailOn } {
+  const format = (values.format ?? "md") as ReportFormat;
   if (!["json", "md", "agent"].includes(format)) throw new Error(`--format must be json, md or agent (got "${format}").`);
-  const failOnArg = values["fail-on"] as FailOn | undefined;
-  if (failOnArg && !["blocked", "review-required", "never"].includes(failOnArg)) {
-    throw new Error(`--fail-on must be blocked, review-required or never (got "${failOnArg}").`);
+  const failOn = values["fail-on"] as FailOn | undefined;
+  if (failOn && !["blocked", "review-required", "never"].includes(failOn)) {
+    throw new Error(`--fail-on must be blocked, review-required or never (got "${failOn}").`);
   }
+  return { format, failOn };
+}
+
+/** Prints or writes a report and returns the exit code for the verdict. */
+async function emitReport(result: AnalyzeResult, values: ReportValues, config: ApiDominoConfig, io: Io): Promise<number> {
+  const { report, diagnostics } = result;
+  const { format, failOn } = parseFormat(values);
+  const text = formatReport(report, format, diagnostics);
+  if (values.out) await writeOut(resolve(io.cwd, values.out), text);
+  else io.stdout(text);
+  if (values["json-out"]) await writeOut(resolve(io.cwd, values["json-out"]), toJson(report));
+  if (!values.quiet && format === "json" && diagnostics.length) io.stderr(diagnostics.map((d) => `note: ${d}
+`).join(""));
+  if (!values.quiet) {
+    const s = report.summary;
+    io.stderr(`api-domino: ${s.verdict} (${s.firstDominoes} first dominoes, ${s.fallen} fallen, ${s.wobbling} wobbling, ${s.failedTests} failed tests)
+`);
+  }
+  return shouldFail(report.summary.verdict, failOn ?? config.failOn) ? 1 : 0;
+}
+
+async function cmdAnalyze(args: string[], io: Io): Promise<number> {
+  const { values } = parseArgs({ args, options: { ...reportOptions, base: { type: "string" } }, strict: true });
+  parseFormat(values);
   const config = resolveConfig(io.cwd, values.config, values.quiet ? undefined : io.stderr);
-  const { report, diagnostics } = await analyze({
+  const result = await analyze({
     config,
     base: values.base,
     head: values.head,
     cwd: io.cwd,
     adapters: builtinAdapters,
     runTests: !values["no-tests"],
-    log: values.quiet ? undefined : (l) => io.stderr(`${l}\n`),
+    log: values.quiet ? undefined : (l) => io.stderr(`${l}
+`),
   });
-  const text = formatReport(report, format, diagnostics);
-  if (values.out) await writeOut(resolve(io.cwd, values.out), text);
-  else io.stdout(text);
-  if (values["json-out"]) await writeOut(resolve(io.cwd, values["json-out"]), toJson(report));
-  if (!values.quiet && format === "json" && diagnostics.length) io.stderr(diagnostics.map((d) => `note: ${d}\n`).join(""));
-  if (!values.quiet) {
-    const s = report.summary;
-    io.stderr(`api-domino: ${s.verdict} (${s.firstDominoes} first dominoes, ${s.fallen} fallen, ${s.wobbling} wobbling, ${s.failedTests} failed tests)\n`);
+  return emitReport(result, values, config, io);
+}
+
+/** `check`: the live spec source against the lock (separate repos). Changes nothing. */
+async function cmdCheck(args: string[], io: Io): Promise<number> {
+  const { values } = parseArgs({ args, options: reportOptions, strict: true });
+  const { format } = parseFormat(values);
+  const config = resolveConfig(io.cwd, values.config, values.quiet ? undefined : io.stderr);
+  const r = await check({
+    config,
+    head: values.head,
+    cwd: io.cwd,
+    adapters: builtinAdapters,
+    runTests: !values["no-tests"],
+    log: values.quiet ? undefined : (l) => io.stderr(`${l}
+`),
+  });
+  if (r.upToDate || !r.analysis) {
+    if (format === "json") io.stdout(`${JSON.stringify({ upToDate: true, lock: r.lock }, null, 2)}
+`);
+    else io.stdout(`api-domino: up to date. ${r.head.ref} matches ${r.lock.specPath} (sha256 ${r.lock.sha256.slice(0, 12)}, synced ${r.lock.fetchedAt}).
+`);
+    return 0;
   }
-  return shouldFail(report.summary.verdict, failOnArg ?? config.failOn) ? 1 : 0;
+  return emitReport(r.analysis, values, config, io);
+}
+
+/** `sync`: show the check result, then save the live spec, regenerate types and update the lock. */
+async function cmdSync(args: string[], io: Io): Promise<number> {
+  const { values } = parseArgs({
+    args,
+    options: { config: reportOptions.config, head: reportOptions.head, "dry-run": { type: "boolean", default: false }, "no-tests": reportOptions["no-tests"], format: { type: "string", default: "agent" }, quiet: reportOptions.quiet },
+    strict: true,
+  });
+  const { format } = parseFormat(values);
+  const config = resolveConfig(io.cwd, values.config, values.quiet ? undefined : io.stderr);
+  const r = await sync({
+    config,
+    head: values.head,
+    cwd: io.cwd,
+    adapters: builtinAdapters,
+    runTests: !values["no-tests"],
+    dryRun: values["dry-run"],
+    log: values.quiet ? undefined : (l) => io.stderr(`${l}
+`),
+  });
+  if (r.upToDate) {
+    io.stdout(`api-domino: already up to date with ${r.lock.source}; nothing to sync.
+`);
+    return 0;
+  }
+  if (r.check?.analysis) io.stdout(formatReport(r.check.analysis.report, format, r.check.analysis.diagnostics));
+  else io.stdout(`api-domino: no lock yet; saving the current spec from ${r.lock.source}.
+`);
+  for (const note of r.notes) io.stdout(`note: ${note}
+`);
+  const verb = r.dryRun ? "Would write" : "Wrote";
+  io.stdout(`${verb}: ${r.files.join(", ")}${r.dryRun ? " (dry run: nothing was changed)" : ` (lock sha256 ${r.lock.sha256.slice(0, 12)})`}
+`);
+  return 0;
 }
 
 async function cmdAdapter(args: string[], io: Io): Promise<number> {
@@ -253,6 +334,8 @@ export async function main(argv: string[], rawIo: Io = defaultIo()): Promise<num
       return 0;
     }
     if (command === "analyze") return await cmdAnalyze(rest, io);
+    if (command === "check") return await cmdCheck(rest, io);
+    if (command === "sync") return await cmdSync(rest, io);
     if (command === "adapter") return await cmdAdapter(rest, io);
     if (command === "doctor") return await cmdDoctor(rest, io);
     io.stderr(`api-domino: unknown command "${command}"\n\n${HELP}`);

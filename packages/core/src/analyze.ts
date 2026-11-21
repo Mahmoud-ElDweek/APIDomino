@@ -1,4 +1,6 @@
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { lockedSpecPath, noLockError, readLock } from "./lock.js";
 import type { Adapter, AdapterInput } from "./adapter.js";
 import { ADAPTER_PROTOCOL_VERSION, externalAdapter } from "./adapter.js";
 import { compileCheckAdapter } from "./adapters/compile-check.js";
@@ -10,7 +12,7 @@ import { OasdiffProvider, type DiffProvider } from "./oasdiff/provider.js";
 import { scoreRisk, verdictOf } from "./risk.js";
 import { validateReport } from "./schema.js";
 import { loadSpec } from "./spec-loader.js";
-import { loadProjectEnv } from "./sources/env.js";
+import { loadProjectEnv, type ProjectEnv } from "./sources/env.js";
 import { isCI, resolveSource, type ResolvedSource, type SpecSource } from "./sources/index.js";
 import { runVitestRelated } from "./tests/vitest.js";
 
@@ -26,6 +28,8 @@ export interface AnalyzeOptions {
   runTests?: boolean;
   /** Allow external $refs in specs (default true). The dashboard sets false for uploads. */
   allowExternalRefs?: boolean;
+  /** Specs that were already resolved (e.g. by `check`, so a remote source isn't fetched twice). */
+  resolved?: { base?: ResolvedSource; head?: ResolvedSource };
   diffProvider?: DiffProvider;
   /** Progress lines (stderr in the CLI). */
   log?: (line: string) => void;
@@ -60,23 +64,42 @@ export function resolveAdapter(consumer: ConsumerConfig, adapters: Record<string
   return adapter;
 }
 
+/** `lock`: the spec copy saved by the last `sync` (separate repos). */
+export function resolveLocked(config: ApiDominoConfig): ResolvedSource {
+  const lock = readLock(config);
+  if (!lock) throw noLockError(config);
+  const path = lockedSpecPath(config, lock);
+  if (!existsSync(path)) throw new Error(`The locked spec ${lock.specPath} (from ${config.lock.file}) is missing: run \`api-domino sync\`.`);
+  return { ref: `lock:${lock.specPath}`, path, remote: false, notes: [] };
+}
+
 /**
  * Resolves base/head: CLI values against cwd, config values against the config directory.
  * `${env:...}` comes from the environment plus .env/.env.local in the config directory.
  */
 export async function resolveSpecs(
-  opts: Pick<AnalyzeOptions, "config" | "base" | "head" | "cwd">,
+  opts: Pick<AnalyzeOptions, "config" | "base" | "head" | "cwd" | "resolved">,
 ): Promise<{ base: ResolvedSource; head: ResolvedSource; notes: string[] }> {
-  const cwd = resolve(opts.cwd ?? process.cwd());
   const env = loadProjectEnv(opts.config.dir);
-  const ci = isCI();
-  const pick = (cli: string | undefined, cfg: SpecSource | undefined, which: "base" | "head") => {
-    if (cli) return resolveSource(cli, { cwd, vars: env.vars, ci, where: `--${which}` });
-    if (cfg) return resolveSource(cfg, { cwd: opts.config.dir, vars: env.vars, ci, where: `spec.${which}` });
-    throw new Error(`No ${which} spec: pass --${which} or set spec.${which} in api-domino.config.yaml.`);
-  };
-  const [base, head] = await Promise.all([pick(opts.base, opts.config.spec.base, "base"), pick(opts.head, opts.config.spec.head, "head")]);
+  const [base, head] = await Promise.all([resolveSide(opts, "base", env), resolveSide(opts, "head", env)]);
   return { base, head, notes: env.notes };
+}
+
+/** Resolves one side (base or head) of the comparison. */
+export async function resolveSide(
+  opts: Pick<AnalyzeOptions, "config" | "base" | "head" | "cwd" | "resolved">,
+  which: "base" | "head",
+  env: ProjectEnv = loadProjectEnv(opts.config.dir),
+): Promise<ResolvedSource> {
+  const pre = opts.resolved?.[which];
+  if (pre) return pre;
+  const cli = opts[which];
+  const cfg = opts.config.spec[which];
+  if (cli === "lock" || (!cli && cfg === "lock")) return resolveLocked(opts.config);
+  const ci = isCI();
+  if (cli) return resolveSource(cli, { cwd: resolve(opts.cwd ?? process.cwd()), vars: env.vars, ci, where: `--${which}` });
+  if (cfg) return resolveSource(cfg, { cwd: opts.config.dir, vars: env.vars, ci, where: `spec.${which}` });
+  throw new Error(`No ${which} spec: pass --${which} or set spec.${which} in api-domino.config.yaml.`);
 }
 
 const STATUS_RANK = { fallen: 3, wobbling: 2, safe: 1 } as const;

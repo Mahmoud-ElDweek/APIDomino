@@ -26,6 +26,11 @@ export interface AdapterOutput {
 export interface Adapter {
   name: string;
   analyze(input: AdapterInput): Promise<AdapterOutput>;
+  /**
+   * Optional: regenerate the consumer's API types from `spec` in the real project (used by `sync`).
+   * Returns the generator name and the files written (relative to the consumer root).
+   */
+  generate?(consumer: AdapterInput["consumer"], spec: string): Promise<{ generator: string; files: string[] }>;
 }
 
 const ajv = new Ajv({ allErrors: true, strict: false });

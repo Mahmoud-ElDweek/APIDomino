@@ -29,6 +29,20 @@ Each entry says what the POC does today and what a full version would do.
   user hardcodes somewhere API Domino doesn't read (for example inside the spec text) isn't known to it.
 - The remote git cache keeps one shallow repository per URL and is never pruned automatically.
 
+## Separate repos (lock file, check, sync)
+
+- **One lock per config.** Several consumers in one config share one locked spec.
+- `sync` regenerates types only through adapters that support it (`typescript-vue`, with
+  openapi-typescript until configurable generators land). Other adapters get a note telling you to
+  regenerate yourself.
+- `sync` always applies the new spec, even when the verdict is `blocked`: running `sync` is the
+  decision. Use `check` (or `sync --dry-run`) to look first.
+- The lock hash is over the saved copy: the spec as fetched, or the bundled / converted document when
+  the source was multi-file or Swagger 2.0 (the saved copy must stand alone). A change that only
+  reorders or reformats the backend spec still counts as "not up to date" and needs a `sync`.
+- `init --source` (creating the first lock from a source) comes with `init` itself; until then, the
+  first `sync` creates the lock.
+
 ## Change detection (core)
 
 - **`fieldPath` comes from oasdiff's message text.** oasdiff v1.39.0's JSON changelog has no structured

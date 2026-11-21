@@ -1,10 +1,11 @@
+import { join } from "node:path";
 import type { Adapter, AdapterInput, AdapterOutput, Usage } from "@api-domino/core";
 import { astScan } from "./ast-scan.js";
 import { buildChains } from "./chains.js";
 import { buildImportGraph, readAliases } from "./import-graph.js";
 import { parseOptions } from "./options.js";
 import { loadSources } from "./sources.js";
-import { typedCheck } from "./typed-check.js";
+import { generateTypes, typedCheck } from "./typed-check.js";
 
 export { astScan, endpointKey } from "./ast-scan.js";
 export { buildChains } from "./chains.js";
@@ -50,6 +51,13 @@ export const typescriptVueAdapter: Adapter = {
     const imports = buildImportGraph(sources, readAliases(root, opts.tsconfig));
     const graph = buildChains(input.consumer.name, input.changes, usages, scan.callers, imports);
     return { usages, graph, diagnostics };
+  },
+
+  /** `sync`: regenerate the consumer's openapi-typescript types from the new spec, in the real project. */
+  async generate(consumer, spec) {
+    const opts = parseOptions(consumer.options);
+    await generateTypes(spec, join(consumer.root, opts.generatedTypesPath), "api-domino sync");
+    return { generator: "openapi-typescript", files: [opts.generatedTypesPath] };
   },
 };
 

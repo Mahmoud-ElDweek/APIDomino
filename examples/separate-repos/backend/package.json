@@ -1,0 +1,25 @@
+{
+  "name": "separate-repos-backend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Example backend (NestJS + @nestjs/swagger) that publishes its OpenAPI spec for a frontend in another repo.",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "spec": "tsc -p tsconfig.json && node dist/scripts/write-spec.js openapi.yaml",
+    "start": "tsc -p tsconfig.json && node dist/src/main.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "12.6.0",
+    "@nestjs/core": "12.6.0",
+    "@nestjs/platform-express": "12.6.0",
+    "@nestjs/swagger": "12.1.2",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "typescript": "5.9.3"
+  }
+}

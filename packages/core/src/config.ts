@@ -33,6 +33,8 @@ export interface ApiDominoConfig {
   consumers: ConsumerConfig[];
   tests: TestsConfig;
   failOn: FailOn;
+  /** Lock file for separate repos (`spec.base: lock`, `check`, `sync`). */
+  lock: { file: string; specPath: string };
   /** Directory of the config file (or cwd for the default config); spec paths resolve against it. */
   dir: string;
   /** Path of the loaded file, if any. */
@@ -121,6 +123,11 @@ export const configSchema = {
     },
     tests: testsSchema,
     failOn: { enum: ["blocked", "review-required", "never"] },
+    lock: {
+      type: "object",
+      additionalProperties: false,
+      properties: { file: { type: "string", minLength: 1 }, specPath: { type: "string", minLength: 1 } },
+    },
   },
 } as const;
 
@@ -141,6 +148,7 @@ interface RawConfig {
   consumers: RawConsumer[];
   tests?: Partial<TestsConfig>;
   failOn?: FailOn;
+  lock?: { file?: string; specPath?: string };
 }
 
 function testsFrom(raw: Partial<TestsConfig> | undefined, fallback: TestsConfig): TestsConfig {
@@ -168,7 +176,8 @@ export function normalizeConfig(raw: unknown, dir: string, file?: string): ApiDo
   const spec = cfg.spec ?? {};
   // Refuse literal credentials before anything runs (they belong in ${env:...}).
   for (const which of ["base", "head"] as const) if (spec[which]) assertNoLiteralSecrets(spec[which]!, `spec.${which}`);
-  return { spec, consumers, tests, failOn: cfg.failOn ?? "blocked", dir, file };
+  const lock = { file: cfg.lock?.file ?? "api-domino.lock.json", specPath: cfg.lock?.specPath ?? "specs/openapi.yaml" };
+  return { spec, consumers, tests, failOn: cfg.failOn ?? "blocked", lock, dir, file };
 }
 
 /** Walks up from `start` to find api-domino.config.yaml. */

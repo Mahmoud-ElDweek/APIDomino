@@ -1,0 +1,50 @@
+openapi: 3.0.0
+paths:
+  /products/{id}:
+    get:
+      operationId: getProduct
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: number
+      responses:
+        "200":
+          description: The product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDto"
+              example:
+                id: 42
+                name: Domino Set
+                price: 19.99
+        "404":
+          description: No such product
+      tags:
+        - products
+info:
+  title: Demo Shop API
+  description: ""
+  version: 1.0.0
+  contact: {}
+tags: []
+servers: []
+components:
+  schemas:
+    ProductDto:
+      type: object
+      properties:
+        id:
+          type: number
+          description: Product id
+        name:
+          type: string
+        price:
+          type: number
+          description: Price in EUR
+      required:
+        - id
+        - name
+        - price

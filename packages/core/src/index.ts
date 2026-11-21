@@ -23,3 +23,5 @@ export * from "./sources/redact.js";
 export * from "./sources/env.js";
 export * from "./sources/http.js";
 export * from "./sources/cache.js";
+export * from "./lock.js";
+export * from "./sync.js";

@@ -2,6 +2,7 @@ packages:
   - packages/*
   - apps/*
   - examples/*
+  - examples/separate-repos/*
   - e2e
 onlyBuiltDependencies:
   - "@prisma/engines"
