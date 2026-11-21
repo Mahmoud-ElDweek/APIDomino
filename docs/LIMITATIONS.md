@@ -79,3 +79,15 @@ Each entry says what the POC does today and what a full version would do.
 - The hook looks for `api-domino.config.yaml` by walking up from the edited file first, then from the
   project directory, so configs in sub-projects (like `examples/demo-frontend`) are found.
 - No plugin icon and no marketplace entry yet (the `claude plugin validate` directory warnings).
+
+## GitHub Action
+
+- The action builds API Domino from source on every run (`pnpm install && pnpm build` in the action's
+  checkout), which takes about a minute. A published action would ship a prebuilt bundle.
+- The consumer's own dependencies must be installed by the workflow before the action runs (the typed
+  check uses its `vue-tsc`, and tests use its `vitest`).
+- The spec input is one file. Multi-file specs with external `$ref`s work only if the refs resolve
+  from both the temp copy of the base spec and the working copy.
+- Workflows are linted with `scripts/lint-workflows.mjs` (YAML + SchemaStore JSON Schemas + a few
+  semantic checks), not actionlint. The action has only been run locally (`e2e/action.e2e.test.ts`
+  simulates the GitHub env files); it has not yet run on GitHub-hosted runners.
