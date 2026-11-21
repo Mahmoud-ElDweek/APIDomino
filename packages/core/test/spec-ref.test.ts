@@ -27,7 +27,7 @@ describe("resolveSpecRef", () => {
     expect(isGitRef("git:HEAD:openapi.yaml")).toBe(true);
     const r = await resolveSpecRef("git:HEAD:openapi.yaml", repo);
     expect(await readFile(r.path, "utf8")).toContain("# v1");
-    await expect(resolveSpecRef("git:HEAD:missing.yaml", repo)).rejects.toThrow(/git show/);
+    await expect(resolveSpecRef("git:HEAD:missing.yaml", repo)).rejects.toThrow(/git:HEAD:missing.yaml: the file is not in that commit/);
   });
 });
 

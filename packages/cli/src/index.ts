@@ -12,7 +12,13 @@ import {
   exec,
   findConfig,
   findVitest,
+  describeSource,
   formatReport,
+  isCI,
+  loadProjectEnv,
+  loadSpec,
+  redact,
+  resolveSource,
   isSupportedNode,
   nodeVersionError,
   loadConfig,
@@ -66,7 +72,7 @@ Exit codes: 0 safe, 1 verdict reached failOn (default: blocked), 2 tool error.
 
 async function writeOut(file: string, text: string): Promise<void> {
   await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, text, "utf8");
+  await writeFile(file, redact(text), "utf8");
 }
 
 async function cmdAnalyze(args: string[], io: Io): Promise<number> {
@@ -199,23 +205,42 @@ async function cmdDoctor(args: string[], io: Io): Promise<number> {
     }
   }
   if (config) {
+    const env = loadProjectEnv(config.dir);
+    for (const note of env.notes) warn(note);
     for (const which of ["base", "head"] as const) {
-      const ref = config.spec[which];
-      if (!ref) warn(`spec.${which} not set in config (pass --${which})`);
-      else if (!ref.startsWith("git:") && !existsSync(resolve(config.dir, ref))) bad(`spec.${which}: file not found: ${ref}`);
-      else ok(`spec.${which}: ${ref}`);
+      const source = config.spec[which];
+      if (!source) {
+        warn(`spec.${which} not set in config (pass --${which})`);
+        continue;
+      }
+      // Reachable, authenticated and parseable: resolve the source and load the spec, like analyze does.
+      const label = `spec.${which}: ${describeSource(source)}`;
+      try {
+        const resolved = await resolveSource(source, { cwd: config.dir, vars: env.vars, ci: isCI(), where: `spec.${which}` });
+        const loaded = await loadSpec(resolved.path, { label: which, display: resolved.ref });
+        const how = resolved.remote ? (resolved.notes?.length ? "cached copy (source unreachable)" : "reachable") : "found";
+        ok(`${label} (${how}, valid ${loaded.version === "2.0" ? "Swagger" : "OpenAPI"} ${loaded.version})`);
+        for (const note of [...(resolved.notes ?? []), ...loaded.notes]) warn(note);
+      } catch (err) {
+        bad(`${label}: ${(err as Error).message}`);
+      }
     }
   }
   io.stdout(problems ? `\n${problems} problem(s) found.\n` : "\nAll checks passed.\n");
   return problems ? 1 : 0;
 }
 
+/** Every byte the CLI prints goes through redact(): no credential can reach stdout or stderr. */
+function safeIo(io: Io): Io {
+  return { ...io, stdout: (t) => io.stdout(redact(t)), stderr: (t) => io.stderr(redact(t)) };
+}
+
 /** Entry point. Returns the process exit code: 0 safe, 1 failOn reached, 2 tool error. */
-export async function main(argv: string[], io: Io = defaultIo()): Promise<number> {
+export async function main(argv: string[], rawIo: Io = defaultIo()): Promise<number> {
+  const io = safeIo(rawIo);
   const [command, ...rest] = argv;
   if (!isSupportedNode() && command !== "doctor") {
-    io.stderr(`api-domino: ${nodeVersionError()}
-`);
+    io.stderr(`api-domino: ${nodeVersionError()}\n`);
     return 2;
   }
   try {

@@ -10,7 +10,8 @@ import { OasdiffProvider, type DiffProvider } from "./oasdiff/provider.js";
 import { scoreRisk, verdictOf } from "./risk.js";
 import { validateReport } from "./schema.js";
 import { loadSpec } from "./spec-loader.js";
-import { resolveSpecRef, type ResolvedSpec } from "./spec-ref.js";
+import { loadProjectEnv } from "./sources/env.js";
+import { isCI, resolveSource, type ResolvedSource, type SpecSource } from "./sources/index.js";
 import { runVitestRelated } from "./tests/vitest.js";
 
 export interface AnalyzeOptions {
@@ -59,15 +60,23 @@ export function resolveAdapter(consumer: ConsumerConfig, adapters: Record<string
   return adapter;
 }
 
-/** Resolves base/head refs: CLI values against cwd, config values against the config directory. */
-export async function resolveSpecs(opts: Pick<AnalyzeOptions, "config" | "base" | "head" | "cwd">): Promise<{ base: ResolvedSpec; head: ResolvedSpec }> {
+/**
+ * Resolves base/head: CLI values against cwd, config values against the config directory.
+ * `${env:...}` comes from the environment plus .env/.env.local in the config directory.
+ */
+export async function resolveSpecs(
+  opts: Pick<AnalyzeOptions, "config" | "base" | "head" | "cwd">,
+): Promise<{ base: ResolvedSource; head: ResolvedSource; notes: string[] }> {
   const cwd = resolve(opts.cwd ?? process.cwd());
-  const pick = (cli: string | undefined, cfg: string | undefined, which: string) => {
-    if (cli) return resolveSpecRef(cli, cwd);
-    if (cfg) return resolveSpecRef(cfg, opts.config.dir);
+  const env = loadProjectEnv(opts.config.dir);
+  const ci = isCI();
+  const pick = (cli: string | undefined, cfg: SpecSource | undefined, which: "base" | "head") => {
+    if (cli) return resolveSource(cli, { cwd, vars: env.vars, ci, where: `--${which}` });
+    if (cfg) return resolveSource(cfg, { cwd: opts.config.dir, vars: env.vars, ci, where: `spec.${which}` });
     throw new Error(`No ${which} spec: pass --${which} or set spec.${which} in api-domino.config.yaml.`);
   };
-  return { base: await pick(opts.base, opts.config.spec.base, "base"), head: await pick(opts.head, opts.config.spec.head, "head") };
+  const [base, head] = await Promise.all([pick(opts.base, opts.config.spec.base, "base"), pick(opts.head, opts.config.spec.head, "head")]);
+  return { base, head, notes: env.notes };
 }
 
 const STATUS_RANK = { fallen: 3, wobbling: 2, safe: 1 } as const;
@@ -189,7 +198,7 @@ export async function analyze(opts: AnalyzeOptions): Promise<AnalyzeResult> {
     loadSpec(refs.base.path, { label: "base", display: refs.base.ref, allowExternalRefs }),
     loadSpec(refs.head.path, { label: "head", display: refs.head.ref, allowExternalRefs }),
   ]);
-  diagnostics.push(...baseSpec.notes, ...headSpec.notes);
+  diagnostics.push(...refs.notes, ...(refs.base.notes ?? []), ...(refs.head.notes ?? []), ...baseSpec.notes, ...headSpec.notes);
   if (baseSpec.version !== headSpec.version) {
     diagnostics.push(`base spec is ${baseSpec.version === "2.0" ? "Swagger" : "OpenAPI"} ${baseSpec.version} and head is ${headSpec.version === "2.0" ? "Swagger" : "OpenAPI"} ${headSpec.version}: differences caused only by the version change may be reported.`);
   }

@@ -1,0 +1,19 @@
+# Real git 2.50.0 (Windows, Git Credential Manager) stderr, one case per section.
+### missing-ref
+fatal: couldn't find remote ref nope
+### missing-path
+fatal: path 'specs/none.yaml' does not exist in 'FETCH_HEAD'
+### missing-repo
+fatal: 'C:/does/not/exist.git' does not appear to be a git repository
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+### unreachable
+fatal: unable to access 'https://127.0.0.1:9/acme/backend.git/': Failed to connect to 127.0.0.1 port 9 after 2099 ms: Could not connect to server
+### auth-helper-noninteractive
+warning: use of unencrypted HTTP remote URLs is not recommended; see https://aka.ms/gcm/unsaferemotes for more information.
+fatal: Cannot prompt because user interactivity has been disabled.
+fatal: could not read Username for 'http://127.0.0.1:55285': terminal prompts disabled
+### auth-token-rejected
+fatal: could not read Username for 'http://127.0.0.1:55285': terminal prompts disabled

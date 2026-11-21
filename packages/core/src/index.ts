@@ -18,3 +18,8 @@ export * from "./adapters/compile-check.js";
 export * from "./tests/vitest.js";
 export * from "./report/helpers.js";
 export * from "./report/format.js";
+export * from "./sources/index.js";
+export * from "./sources/redact.js";
+export * from "./sources/env.js";
+export * from "./sources/http.js";
+export * from "./sources/cache.js";

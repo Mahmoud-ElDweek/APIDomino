@@ -4,6 +4,7 @@ import { chmod, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { extract } from "tar";
+import { proxyFetch } from "../sources/http.js";
 
 /** Pinned oasdiff version (latest stable at build time). Bump deliberately. */
 export const OASDIFF_VERSION = "1.39.0";
@@ -32,8 +33,9 @@ export function oasdiffAssetName(platform: NodeJS.Platform, arch: string, versio
   return `oasdiff_${version}_${os}_${cpu}.tar.gz`;
 }
 
-/** Per-user cache root: XDG on Linux, ~/Library/Caches on macOS, %LOCALAPPDATA% on Windows. */
+/** Per-user cache root (override with API_DOMINO_CACHE_DIR): XDG on Linux, ~/Library/Caches on macOS, %LOCALAPPDATA% on Windows. */
 export function userCacheDir(): string {
+  if (process.env.API_DOMINO_CACHE_DIR) return process.env.API_DOMINO_CACHE_DIR;
   if (process.env.XDG_CACHE_HOME) return join(process.env.XDG_CACHE_HOME, "api-domino");
   if (process.platform === "win32") {
     const base = process.env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local");
@@ -73,7 +75,8 @@ export async function ensureOasdiff(options: EnsureOasdiffOptions = {}): Promise
   if (existsSync(bin)) return bin;
 
   const log = options.log ?? ((line: string) => process.stderr.write(`${line}\n`));
-  const doFetch = options.fetchImpl ?? fetch;
+  // Proxy-aware (HTTPS_PROXY / NO_PROXY), like spec fetches.
+  const doFetch = options.fetchImpl ?? proxyFetch;
   const asset = oasdiffAssetName(process.platform, process.arch);
   log(`Downloading oasdiff v${OASDIFF_VERSION} (one-time setup)...`);
 

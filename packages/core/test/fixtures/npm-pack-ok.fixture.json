@@ -1,0 +1,26 @@
+[
+  {
+    "id": "@acme/api-spec@1.0.0",
+    "name": "@acme/api-spec",
+    "version": "1.0.0",
+    "size": 515,
+    "unpackedSize": 880,
+    "shasum": "0dccf682db366c7247c53edc7eccaceb5679f60b",
+    "integrity": "sha512-BM9bN/NMHEqN8imAoQK0+3I0euZWxQ+ldSHvhfnSlQw+I0HK5/yQfCJMO68nUrLme0Fr4a7clxgIBH76DokMTg==",
+    "filename": "acme-api-spec-1.0.0.tgz",
+    "files": [
+      {
+        "path": "openapi.yaml",
+        "size": 798,
+        "mode": 420
+      },
+      {
+        "path": "package.json",
+        "size": 82,
+        "mode": 420
+      }
+    ],
+    "entryCount": 2,
+    "bundled": []
+  }
+]

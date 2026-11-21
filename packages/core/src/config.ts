@@ -3,6 +3,7 @@ import { dirname, join, resolve } from "node:path";
 import { Ajv } from "ajv";
 import { parse } from "yaml";
 import { splitCommand } from "./exec.js";
+import { assertNoLiteralSecrets, type SpecSource } from "./sources/describe.js";
 
 export type FailOn = "blocked" | "review-required" | "never";
 
@@ -28,7 +29,7 @@ export interface ConsumerConfig {
 }
 
 export interface ApiDominoConfig {
-  spec: { base?: string; head?: string };
+  spec: { base?: SpecSource; head?: SpecSource };
   consumers: ConsumerConfig[];
   tests: TestsConfig;
   failOn: FailOn;
@@ -39,6 +40,46 @@ export interface ApiDominoConfig {
 }
 
 export const CONFIG_FILE = "api-domino.config.yaml";
+
+const allowStale = { type: "boolean" } as const;
+
+/** A spec source: a string (file, git:<ref>:<path>, http(s) URL) or an object with options. */
+export const specSourceSchema = {
+  oneOf: [
+    { type: "string", minLength: 1 },
+    {
+      type: "object",
+      additionalProperties: false,
+      required: ["url"],
+      properties: {
+        url: { type: "string", pattern: "^https?://" },
+        headers: { type: "object", additionalProperties: { type: "string" } },
+        timeoutMs: { type: "integer", minimum: 1 },
+        allowStale,
+      },
+    },
+    {
+      type: "object",
+      additionalProperties: false,
+      required: ["git", "path"],
+      properties: {
+        git: { type: "string", minLength: 1 },
+        ref: { type: "string", minLength: 1 },
+        path: { type: "string", minLength: 1 },
+        token: { type: "string" },
+        tokenUser: { type: "string" },
+        allowStale,
+      },
+    },
+    {
+      type: "object",
+      additionalProperties: false,
+      required: ["npm", "file"],
+      properties: { npm: { type: "string", minLength: 1 }, file: { type: "string", minLength: 1 }, allowStale },
+    },
+    { type: "object", additionalProperties: false, required: ["file"], properties: { file: { type: "string", minLength: 1 } } },
+  ],
+} as const;
 
 const testsSchema = {
   type: "object",
@@ -55,7 +96,7 @@ export const configSchema = {
     spec: {
       type: "object",
       additionalProperties: false,
-      properties: { base: { type: "string" }, head: { type: "string" } },
+      properties: { base: specSourceSchema, head: specSourceSchema },
     },
     consumers: {
       type: "array",
@@ -96,7 +137,7 @@ interface RawConsumer {
   tests?: Partial<TestsConfig>;
 }
 interface RawConfig {
-  spec?: { base?: string; head?: string };
+  spec?: { base?: SpecSource; head?: SpecSource };
   consumers: RawConsumer[];
   tests?: Partial<TestsConfig>;
   failOn?: FailOn;
@@ -124,7 +165,10 @@ export function normalizeConfig(raw: unknown, dir: string, file?: string): ApiDo
     if (c.tests) out.tests = testsFrom(c.tests, tests);
     return out;
   });
-  return { spec: cfg.spec ?? {}, consumers, tests, failOn: cfg.failOn ?? "blocked", dir, file };
+  const spec = cfg.spec ?? {};
+  // Refuse literal credentials before anything runs (they belong in ${env:...}).
+  for (const which of ["base", "head"] as const) if (spec[which]) assertNoLiteralSecrets(spec[which]!, `spec.${which}`);
+  return { spec, consumers, tests, failOn: cfg.failOn ?? "blocked", dir, file };
 }
 
 /** Walks up from `start` to find api-domino.config.yaml. */

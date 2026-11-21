@@ -7,3 +7,4 @@ coverage/
 .output/
 .api-domino/
 api-domino-report.json
+.env.local

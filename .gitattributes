@@ -2,3 +2,4 @@
 *.png binary
 *.fixture.txt -text
 *.fixture.json -text
+*.tgz binary

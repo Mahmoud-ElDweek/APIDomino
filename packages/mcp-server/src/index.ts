@@ -4,6 +4,7 @@ import {
   analyze,
   compileCheckAdapter,
   formatReport,
+  redact,
   resolveConfig,
   selectRelatedTests,
   type Adapter,
@@ -23,6 +24,11 @@ export interface ServerOptions {
 }
 
 type ToolResult = { content: Array<{ type: "text"; text: string }>; isError?: boolean };
+
+/** Everything the server returns goes through redact(): no credential reaches the MCP client. */
+function safe(result: ToolResult): ToolResult {
+  return { ...result, content: result.content.map((c) => ({ ...c, text: redact(c.text) })) };
+}
 
 function toolError(err: unknown): ToolResult {
   return {
@@ -61,14 +67,14 @@ export function createServer(options: ServerOptions = {}): McpServer {
       try {
         const config = resolveConfig(cwd(), configPath);
         const { report, diagnostics } = await analyze({ config, base, head, cwd: cwd(), adapters, runTests: runTests ?? true });
-        return {
+        return safe({
           content: [
             { type: "text", text: formatReport(report, "agent", diagnostics) },
             { type: "text", text: formatReport(report, "json") },
           ],
-        };
+        });
       } catch (err) {
-        return toolError(err);
+        return safe(toolError(err));
       }
     },
   );
@@ -89,7 +95,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
       try {
         const config = resolveConfig(cwd(), configPath);
         const tests = await selectRelatedTests(config, files, consumer);
-        return {
+        return safe({
           content: [
             {
               type: "text",
@@ -97,9 +103,9 @@ export function createServer(options: ServerOptions = {}): McpServer {
             },
             { type: "text", text: JSON.stringify({ tests }) },
           ],
-        };
+        });
       } catch (err) {
-        return toolError(err);
+        return safe(toolError(err));
       }
     },
   );

@@ -15,6 +15,20 @@ Each entry says what the POC does today and what a full version would do.
 - Remote `$ref`s (`https://...`) are fetched by the bundler when external refs are allowed (CLI);
   they're refused for dashboard uploads.
 
+## Spec sources and credentials
+
+- **Swagger UI discovery reads pages statically.** A UI that computes its spec URL at runtime (in code,
+  not a literal `url: "..."`) is only found if the spec also sits at one of the common paths.
+- **Git authentication failures are classified by message text** (real git 2.50 output, fixtured). Other
+  git versions or hosts with different wording get a generic "git failed" error with git's own message.
+- SSH authentication errors ("Permission denied (publickey)") are matched by pattern but couldn't be
+  captured offline; HTTP 401 cases were captured against a local server.
+- **npm sources need npm** for registry packages (found next to the running Node, or on `PATH`).
+  Local tarballs and directories don't.
+- Redaction can only remove secrets API Domino resolved itself, plus the patterns. A credential that a
+  user hardcodes somewhere API Domino doesn't read (for example inside the spec text) isn't known to it.
+- The remote git cache keeps one shallow repository per URL and is never pruned automatically.
+
 ## Change detection (core)
 
 - **`fieldPath` comes from oasdiff's message text.** oasdiff v1.39.0's JSON changelog has no structured
