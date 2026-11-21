@@ -141,6 +141,30 @@ or `never`), `2` tool error.
 - `agent`: short plain text for AI agents. Verdict, first dominoes, files with line numbers, failed tests,
   and a fix direction (e.g. "keep `id` as deprecated alongside `productId`, or update these files").
 
+## API and dashboard (thin slice)
+
+```mermaid
+sequenceDiagram
+  participant W as Nuxt dashboard
+  participant A as NestJS API
+  participant DB as PostgreSQL
+  participant Q as Redis (BullMQ)
+  participant K as Worker (same process)
+  W->>A: POST /projects {name, rootPath, config}
+  W->>A: POST /projects/:id/analyses (multipart base + head)
+  A->>DB: analyses row (status queued, spec text)
+  A->>Q: job {analysisId}
+  Q->>K: job
+  K->>K: core.analyze() on temp copies of the uploaded specs
+  K->>DB: report (JSONB), status done | failed
+  W->>A: GET /analyses/:id (polling)
+  A-->>W: status + report -> summary, tables, Cytoscape chain graph
+```
+
+The worker calls the same `analyze()` as the CLI, so the dashboard shows the same report
+(`e2e/api.e2e.test.ts` checks that field for field). Uploaded specs are untrusted: only in-document
+`$ref`s are accepted, and oasdiff runs with external refs disabled.
+
 ## Why oasdiff
 
 API Domino's change detection is **powered by [oasdiff](https://github.com/oasdiff/oasdiff)**
