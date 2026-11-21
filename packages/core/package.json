@@ -1,0 +1,28 @@
+{
+  "name": "@api-domino/core",
+  "version": "0.1.0",
+  "description": "API Domino core: deterministic API change detection, impact analysis, risk scoring and reporting.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "tar": "7.5.23",
+    "yaml": "2.9.1"
+  }
+}

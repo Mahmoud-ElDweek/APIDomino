@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+*.log
+.env
+.nuxt/
+.output/
+.api-domino/
+api-domino-report.json
