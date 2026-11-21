@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+@theme {
+  --color-fallen: #dc2626;
+  --color-wobbling: #d97706;
+  --color-safe: #9ca3af;
+}

@@ -1,0 +1,52 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// A consumer codebase on the API server's disk, plus its API Domino config.
+model Project {
+  id        String     @id @default(uuid())
+  name      String
+  /// Absolute path of the consumer root on the server.
+  rootPath  String     @map("root_path")
+  /// api-domino.config.yaml content (YAML). Null = one typescript-vue consumer at rootPath.
+  config    String?
+  createdAt DateTime   @default(now()) @map("created_at")
+  analyses  Analysis[]
+
+  @@map("projects")
+}
+
+enum AnalysisStatus {
+  queued
+  running
+  done
+  failed
+}
+
+model Analysis {
+  id         String         @id @default(uuid())
+  projectId  String         @map("project_id")
+  project    Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  status     AnalysisStatus @default(queued)
+  baseName   String         @default("base.yaml") @map("base_name")
+  headName   String         @default("head.yaml") @map("head_name")
+  baseSpec   String         @map("base_spec")
+  headSpec   String         @map("head_spec")
+  runTests   Boolean        @default(true) @map("run_tests")
+  /// The core Report (JSONB).
+  report     Json?
+  diagnostics Json?
+  error      String?
+  createdAt  DateTime       @default(now()) @map("created_at")
+  startedAt  DateTime?      @map("started_at")
+  finishedAt DateTime?      @map("finished_at")
+
+  @@index([projectId, createdAt])
+  @@map("analyses")
+}

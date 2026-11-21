@@ -91,3 +91,21 @@ Each entry says what the POC does today and what a full version would do.
 - Workflows are linted with `scripts/lint-workflows.mjs` (YAML + SchemaStore JSON Schemas + a few
   semantic checks), not actionlint. The action has only been run locally (`e2e/action.e2e.test.ts`
   simulates the GitHub env files); it has not yet run on GitHub-hosted runners.
+
+## API and dashboard (thin slice)
+
+- **No authentication or authorization.** Anyone who can reach the API can create projects and run
+  analyses. Run it only on localhost or a trusted network.
+- **Projects point at a path on the API server's disk.** The server must already have the consumer
+  checked out with its dependencies installed. There is no git clone or upload of consumer code.
+  `rootPath` is trusted input, so analyses run that project's own `vue-tsc` and tests on the server.
+- **Uploaded specs are untrusted:** only in-document `$ref`s (`#/...`) are accepted, and oasdiff runs
+  with `--allow-external-refs=false`. Upload size is capped at 5 MB per file.
+- The **worker runs inside the API process** (one BullMQ job at a time). A production setup would run
+  workers separately and in parallel.
+- Polling, not push: the dashboard polls `GET /analyses/:id` every 1.5 s.
+- The dashboard is client-rendered only (`ssr: false`). It was built, type-checked and smoke-tested
+  (pages served, API reachable with CORS), but not tested in a browser by an automated UI test.
+- The "tipping domino" animation is simple: fallen tiles animate from upright to flat, in chain order.
+- `msgpackr-extract` (an optional native speed-up used by BullMQ) is not built (pnpm's build-script
+  allowlist); BullMQ falls back to plain JavaScript.

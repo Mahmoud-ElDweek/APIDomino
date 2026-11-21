@@ -1,0 +1,32 @@
+# Local infrastructure for the API Domino API + dashboard (apps/api, apps/web).
+# Host ports default to 55432 and 56379 (override with API_DOMINO_PG_PORT / API_DOMINO_REDIS_PORT)
+# to avoid clashing with other local databases.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: apidomino
+      POSTGRES_PASSWORD: apidomino
+      POSTGRES_DB: apidomino
+    ports:
+      - "${API_DOMINO_PG_PORT:-55432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U apidomino -d apidomino"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:8-alpine
+    ports:
+      - "${API_DOMINO_REDIS_PORT:-56379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres-data:

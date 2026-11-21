@@ -1,0 +1,26 @@
+{
+  "name": "@api-domino/web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "API Domino dashboard (Nuxt 4 + Tailwind + Cytoscape.js).",
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "typecheck": "nuxt typecheck",
+    "postinstall": "nuxt prepare"
+  },
+  "dependencies": {
+    "@api-domino/core": "workspace:*",
+    "cytoscape": "3.35.0",
+    "nuxt": "4.4.8",
+    "vue": "3.5.46"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "tailwindcss": "4.3.5",
+    "vue-tsc": "3.3.14"
+  }
+}

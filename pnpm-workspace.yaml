@@ -4,4 +4,6 @@ packages:
   - examples/*
   - e2e
 onlyBuiltDependencies:
+  - "@prisma/engines"
   - esbuild
+  - prisma

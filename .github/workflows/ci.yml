@@ -74,3 +74,54 @@ jobs:
           spec: examples/demo-frontend/specs/openapi.v2.yaml
           working-directory: examples/demo-frontend
           fail-on: never
+
+  api:
+    name: API + dashboard slice
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: apidomino
+          POSTGRES_PASSWORD: apidomino
+          POSTGRES_DB: apidomino
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U apidomino -d apidomino"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+      redis:
+        image: redis:8-alpine
+        ports:
+          - 56379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages
+        run: pnpm build
+
+      - name: Migrate and build the API
+        run: |
+          pnpm --filter @api-domino/api db:migrate
+          pnpm --filter @api-domino/api build
+
+      - name: Build the dashboard
+        run: pnpm --filter @api-domino/web build
+
+      - name: API produces the same report as the CLI
+        env:
+          API_DOMINO_E2E_SERVICES: "1"
+        run: pnpm --filter @api-domino/e2e exec vitest run api.e2e.test.ts

@@ -8,11 +8,13 @@
   },
   "scripts": {
     "build": "pnpm --filter \"./packages/**\" build",
-    "test": "pnpm --filter \"./packages/**\" test",
-    "typecheck": "pnpm --filter \"./packages/**\" typecheck",
+    "test": "pnpm --filter \"./packages/**\" --filter @api-domino/api test",
+    "typecheck": "pnpm --filter \"./packages/**\" --filter @api-domino/api --filter @api-domino/web typecheck",
     "e2e": "pnpm build:plugin && pnpm --filter @api-domino/e2e test",
     "build:plugin": "pnpm build && node scripts/build-plugin.mjs",
-    "lint:workflows": "node scripts/lint-workflows.mjs"
+    "lint:workflows": "node scripts/lint-workflows.mjs",
+    "services:up": "docker compose up -d --wait",
+    "e2e:api": "pnpm services:up && pnpm --filter @api-domino/api db:migrate && pnpm --filter @api-domino/api build && node scripts/with-env.mjs API_DOMINO_E2E_SERVICES=1 -- pnpm --filter @api-domino/e2e exec vitest run api.e2e.test.ts"
   },
   "devDependencies": {
     "@types/node": "22.20.5",
