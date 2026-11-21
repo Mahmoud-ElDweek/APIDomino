@@ -150,3 +150,12 @@ export function loadConfig(file: string): ApiDominoConfig {
 export function defaultConfig(cwd: string): ApiDominoConfig {
   return normalizeConfig({ consumers: [{ name: "app", root: ".", adapter: "typescript-vue" }] }, cwd);
 }
+
+/** Loads the explicit config, else the nearest api-domino.config.yaml above `cwd`, else the default config. */
+export function resolveConfig(cwd: string, explicit?: string, note?: (text: string) => void): ApiDominoConfig {
+  if (explicit) return loadConfig(resolve(cwd, explicit));
+  const found = findConfig(cwd);
+  if (found) return loadConfig(found);
+  note?.("api-domino: no api-domino.config.yaml found; using one typescript-vue consumer in the current directory.\n");
+  return defaultConfig(cwd);
+}

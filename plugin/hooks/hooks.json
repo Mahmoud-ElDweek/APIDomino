@@ -1,0 +1,17 @@
+{
+  "description": "After an edit to the configured OpenAPI head spec, run a fast API Domino analysis (no tests) and tell Claude what falls.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/check-spec.mjs\"",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}

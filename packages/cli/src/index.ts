@@ -13,6 +13,7 @@ import {
   findVitest,
   formatReport,
   loadConfig,
+  resolveConfig,
   oasdiffAssetName,
   serveAdapterOverStdio,
   shouldFail,
@@ -59,15 +60,6 @@ Usage:
 A spec is a file path or git:<ref>:<path> (e.g. git:main:specs/openapi.yaml).
 Exit codes: 0 safe, 1 verdict reached failOn (default: blocked), 2 tool error.
 `;
-
-/** Loads the explicit config, else the nearest api-domino.config.yaml, else the default config. */
-export function resolveConfig(cwd: string, explicit?: string, note?: (t: string) => void): ApiDominoConfig {
-  if (explicit) return loadConfig(resolve(cwd, explicit));
-  const found = findConfig(cwd);
-  if (found) return loadConfig(found);
-  note?.("api-domino: no api-domino.config.yaml found; using one typescript-vue consumer in the current directory.\n");
-  return defaultConfig(cwd);
-}
 
 async function writeOut(file: string, text: string): Promise<void> {
   await mkdir(dirname(file), { recursive: true });

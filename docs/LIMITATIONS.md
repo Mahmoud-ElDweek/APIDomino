@@ -64,3 +64,18 @@ Each entry says what the POC does today and what a full version would do.
 - Diagnostics (skipped strategies, unmapped errors) are not part of the `Report` schema. They go to
   stderr, a collapsible section in `md`, and a `Notes:` line in `agent`.
 - Without a config file, the CLI assumes one `typescript-vue` consumer in the current directory and says so.
+
+## MCP server and Claude Code plugin
+
+- **`plugin/dist/` is built, not committed** (about 29 MB, mostly two copies of TypeScript: ts-morph's
+  and openapi-typescript's). Run `pnpm build:plugin` before loading the plugin. A published plugin
+  would ship the bundle through a release or marketplace step.
+- **The bundle needs the consumer's own `vue-tsc` and `vitest`.** They can't run from inside a bundle,
+  so the typed check and tests use the consumer's installs (the typed check is skipped with a
+  diagnostic if `vue-tsc` is missing).
+- **The hook compares against `git:HEAD`**, so the head spec must be committed at least once. For a new,
+  untracked spec the hook notes that the analysis could not run and exits 0. It skips tests to stay
+  fast, so its verdict is based on compiler and scan results only.
+- The hook looks for `api-domino.config.yaml` by walking up from the edited file first, then from the
+  project directory, so configs in sub-projects (like `examples/demo-frontend`) are found.
+- No plugin icon and no marketplace entry yet (the `claude plugin validate` directory warnings).
