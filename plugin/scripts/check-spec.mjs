@@ -6,9 +6,8 @@
 // Any internal failure exits 0 with a short note: a tool bug must never block the user.
 import { spawnSync } from "node:child_process";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-
-const pluginRoot = process.env.CLAUDE_PLUGIN_ROOT || resolve(dirname(fileURLToPath(import.meta.url)), "..");
+import { pathToFileURL } from "node:url";
+import { pluginRoot, programCommand } from "./run-package.mjs";
 
 const note = (msg) => process.stderr.write(`api-domino hook: ${msg}\n`);
 const norm = (p) => {
@@ -31,21 +30,26 @@ async function main() {
 
   const projectDir = process.env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd();
   const edited = isAbsolute(filePath) ? filePath : resolve(projectDir, filePath);
-  const { findConfig, loadConfig } = await import(pathToFileURL(join(pluginRoot, "dist", "hook-config.js")).href);
+  // A small self-contained config reader, committed in lib/ so this check is fast and offline.
+  const { findConfig, loadConfig } = await import(pathToFileURL(join(pluginRoot, "lib", "hook-config.mjs")).href);
   // Walk up from the edited file (configs can live in a sub-project), then from the project dir.
   const configFile = findConfig(dirname(edited)) ?? findConfig(projectDir);
   if (!configFile) return 0;
   const config = loadConfig(configFile);
-  const head = config.spec.head;
-  if (!head || head.startsWith("git:")) return 0;
+  // Only a local head file can be the file Claude just edited (url/git/npm heads are remote).
+  const source = config.spec.head;
+  const head = typeof source === "string" ? source : source && "file" in source && !("npm" in source) ? source.file : undefined;
+  if (!head || head.startsWith("git:") || /^https?:\/\//i.test(head)) return 0;
   const headPath = resolve(config.dir, head);
   if (norm(headPath) !== norm(edited)) return 0;
 
   const rel = relative(config.dir, headPath).replaceAll("\\", "/");
+  // The local build if there is one, else @api-dominoo/cli from npm (pinned version).
+  const cli = programCommand("cli");
   const res = spawnSync(
-    process.execPath,
+    cli.command,
     [
-      join(pluginRoot, "dist", "cli.js"),
+      ...cli.args,
       "analyze",
       "--config", configFile,
       "--base", `git:HEAD:./${rel}`,

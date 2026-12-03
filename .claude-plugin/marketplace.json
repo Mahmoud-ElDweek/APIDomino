@@ -1,0 +1,18 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "api-dominoo",
+  "description": "API Domino: know what falls before you push. Breaking OpenAPI changes, the frontend code they break, and the tests that prove it.",
+  "owner": {
+    "name": "Mahmoud Ashraf",
+    "url": "https://github.com/Mahmoud-ElDweek/APIDomino"
+  },
+  "plugins": [
+    {
+      "name": "api-domino",
+      "source": "./plugin",
+      "description": "Detects breaking OpenAPI changes, finds the consumer code that breaks, and runs the related tests before Claude finishes an API change.",
+      "category": "development",
+      "tags": ["openapi", "api", "breaking-changes", "typescript", "vue"]
+    }
+  ]
+}

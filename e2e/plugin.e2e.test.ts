@@ -1,5 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { pathToFileURL } from "node:url";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -20,7 +22,8 @@ describe("plugin MCP server (bundled, stdio, SDK client)", () => {
     expect(existsSync(join(plugin, "dist", "mcp-server.js")), "run `pnpm build:plugin` first").toBe(true);
     client = new Client({ name: "e2e", version: "0" });
     await client.connect(
-      new StdioClientTransport({ command: runtimeNode, args: [join(plugin, "dist", "mcp-server.js")], cwd: demo, stderr: "ignore" }),
+      // Through the plugin's launcher (what .mcp.json runs); it picks the local build when it exists.
+      new StdioClientTransport({ command: runtimeNode, args: [join(plugin, "scripts", "mcp-server.mjs")], cwd: demo, stderr: "ignore" }),
     );
   });
   afterAll(async () => client?.close());
@@ -92,5 +95,34 @@ describe("plugin hook check-spec.mjs (simulated PostToolUse payloads)", () => {
     const res = spawnSync(runtimeNode, [join(plugin, "scripts", "check-spec.mjs")], { input: "not json", encoding: "utf8" });
     expect(res.status).toBe(0);
     expect(res.stderr).toMatch(/internal error.*not blocking/);
+  });
+});
+
+describe("plugin packaging for the marketplace", () => {
+  const json = (p: string) => JSON.parse(readFileSync(p, "utf8"));
+
+  it("the marketplace lists the plugin under its manifest name and source", () => {
+    const market = json(join(repo, ".claude-plugin", "marketplace.json"));
+    const manifest = json(join(plugin, ".claude-plugin", "plugin.json"));
+    expect(market.plugins).toEqual([expect.objectContaining({ name: manifest.name, source: "./plugin" })]);
+  });
+
+  it("pins the same version as the npm packages and the plugin manifest", async () => {
+    const { API_DOMINO_VERSION } = await import(pathToFileURL(join(plugin, "scripts", "version.mjs")).href);
+    expect(API_DOMINO_VERSION).toBe(json(join(repo, "packages", "cli", "package.json")).version);
+    expect(API_DOMINO_VERSION).toBe(json(join(repo, "packages", "mcp-server", "package.json")).version);
+    expect(API_DOMINO_VERSION).toBe(json(join(plugin, ".claude-plugin", "plugin.json")).version);
+  });
+
+  it("without a local build, runs the pinned npm packages through npx (no shell)", () => {
+    const bare = mkdtempSync(join(tmpdir(), "api-domino-plugin-"));
+    const code = `import { programCommand } from ${JSON.stringify(pathToFileURL(join(plugin, "scripts", "run-package.mjs")).href)};
+      process.stdout.write(JSON.stringify([programCommand("cli"), programCommand("mcp-server")]));`;
+    const res = spawnSync(runtimeNode, ["--input-type=module", "-e", code], { encoding: "utf8", env: { ...process.env, CLAUDE_PLUGIN_ROOT: bare } });
+    const [cli, mcp] = JSON.parse(res.stdout);
+    expect(cli.source).toBe("npm");
+    expect(cli.args.slice(1)).toEqual(["--yes", "--package", "@api-dominoo/cli@0.1.0", "--", "api-domino"]);
+    expect(mcp.args.slice(1)).toEqual(["--yes", "--package", "@api-dominoo/mcp-server@0.1.0", "--", "api-domino-mcp"]);
+    expect(cli.args[0]).toMatch(/npx-cli.js$/);
   });
 });

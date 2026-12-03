@@ -25,6 +25,10 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint:workflows
+      - name: The committed plugin config reader is up to date
+        run: |
+          node scripts/build-plugin.mjs
+          git diff --exit-code -- plugin/lib || (echo "::error::plugin/lib is stale: run node scripts/build-plugin.mjs and commit it" && exit 1)
 
   unit:
     # The dev toolchain (Vitest 5, tsup, Nuxt) needs Node 22.12+.

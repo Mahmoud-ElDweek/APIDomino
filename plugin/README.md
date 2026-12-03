@@ -9,9 +9,31 @@ This folder is **packaging only**. All logic lives in `packages/` and is bundled
 | Part | File | What it does |
 |---|---|---|
 | Manifest | `.claude-plugin/plugin.json` | Plugin name, version, description |
-| MCP server | `.mcp.json` → `dist/mcp-server.js` | Tools `analyze_api_change` and `get_related_tests` (stdio) |
+| MCP server | `.mcp.json` → `scripts/mcp-server.mjs` | Tools `analyze_api_change` and `get_related_tests` (stdio) |
 | Skill | `skills/api-domino/SKILL.md` | Tells Claude to analyze before finishing an API change, show fallen/wobbling files, then fix them or keep the old field as deprecated |
 | Hook | `hooks/hooks.json` → `scripts/check-spec.mjs` | After `Write`/`Edit` of the configured head spec: fast analysis against `git:HEAD` (no tests); if the verdict isn't `safe`, Claude gets the summary (exit code 2) |
+
+## Install
+
+```text
+/plugin marketplace add Mahmoud-ElDweek/APIDomino
+/plugin install api-domino@api-dominoo
+```
+
+Or from a shell: `claude plugin marketplace add Mahmoud-ElDweek/APIDomino`, then
+`claude plugin install api-domino@api-dominoo`. The marketplace file is `.claude-plugin/marketplace.json`
+at the repository root.
+
+## How it runs
+
+An installed plugin only contains committed files, so it doesn't ship the analysis engine itself:
+
+- The MCP server and the analysis run **`@api-dominoo/mcp-server` and `@api-dominoo/cli` from npm**, at
+  the version pinned in `scripts/version.mjs` (through npm's own `npx`, without a shell). The first call
+  downloads them; later calls use npm's cache.
+- The hook's "is this the spec?" check uses `lib/hook-config.mjs`, a small committed config reader,
+  so edits to other files cost almost nothing and need no network.
+- If `dist/` exists (a local build, see below), the plugin uses it instead of npm.
 
 ## Requirements
 
@@ -20,13 +42,13 @@ This folder is **packaging only**. All logic lives in `packages/` and is bundled
 - oasdiff downloads automatically on first use (checksum verified), or set `API_DOMINO_OASDIFF_PATH`.
 - For the typed check, the consumer's dependencies must be installed (it uses the consumer's `vue-tsc`).
 
-## Build
+## Build (for local development)
 
-`dist/` is generated and not committed. From the repository root:
+`dist/` is a local build and is not committed. From the repository root:
 
 ```sh
 pnpm install
-pnpm build:plugin        # builds the packages, then bundles into plugin/dist/
+pnpm build:plugin        # builds the packages, bundles plugin/dist/ and regenerates lib/hook-config.mjs
 ```
 
 ## Try it locally
@@ -46,7 +68,7 @@ Use the MCP Inspector:
 
 ```sh
 cd examples/demo-frontend
-npx @modelcontextprotocol/inspector node ../../plugin/dist/mcp-server.js
+npx @modelcontextprotocol/inspector node ../../plugin/scripts/mcp-server.mjs
 ```
 
 In the Inspector, run `analyze_api_change` with `{ "runTests": false }`, or `get_related_tests` with
