@@ -4,7 +4,7 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { copyConsumer, type ConsumerCopy } from "@api-domino/core";
+import { copyConsumer, type ConsumerCopy } from "@apidominoo/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runtimeNode } from "./runtime.js";
 

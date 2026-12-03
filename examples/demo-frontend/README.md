@@ -65,7 +65,7 @@ jobs:
 
       - uses: pnpm/action-setup@v6
         with:
-          version: 10.33.0
+          version: 12.26.0
 
       - uses: actions/setup-node@v7
         with:

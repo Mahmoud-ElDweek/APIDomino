@@ -4,8 +4,8 @@
     "rootDir": "..",
     "noEmit": true,
     "paths": {
-      "@api-domino/core": ["../core/src/index.ts"],
-      "@api-domino/adapter-typescript-vue": ["../adapter-typescript-vue/src/index.ts"]
+      "@apidominoo/core": ["../core/src/index.ts"],
+      "@apidominoo/adapter-typescript-vue": ["../adapter-typescript-vue/src/index.ts"]
     }
   },
   "include": ["src", "test"]

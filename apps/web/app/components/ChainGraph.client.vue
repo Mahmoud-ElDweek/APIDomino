@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Graph } from "@api-domino/core";
+import type { Graph } from "@apidominoo/core";
 import cytoscape from "cytoscape";
 
 /**

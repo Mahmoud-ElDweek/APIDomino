@@ -4,7 +4,7 @@ import { createServer, type Server } from "node:http";
 import { createServer as createHttps } from "node:https";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ensureOasdiff } from "@api-domino/core";
+import { ensureOasdiff } from "@apidominoo/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runtimeNode } from "./runtime.js";
 

@@ -5,7 +5,7 @@ import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { copyConsumer, ensureOasdiff, type ConsumerCopy, type Report } from "@api-domino/core";
+import { copyConsumer, ensureOasdiff, type ConsumerCopy, type Report } from "@apidominoo/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runtimeNode } from "./runtime.js";
 

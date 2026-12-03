@@ -1,8 +1,31 @@
 {
-  "name": "@api-domino/core",
+  "name": "@apidominoo/core",
   "version": "0.1.0",
   "description": "API Domino core: deterministic API change detection, impact analysis, risk scoring and reporting.",
   "license": "MIT",
+  "author": "Mahmoud Ashraf",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mahmoud-ElDweek/APIDomino.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/Mahmoud-ElDweek/APIDomino#readme",
+  "bugs": {
+    "url": "https://github.com/Mahmoud-ElDweek/APIDomino/issues"
+  },
+  "keywords": [
+    "openapi",
+    "breaking-changes",
+    "api",
+    "contract-testing",
+    "impact-analysis",
+    "oasdiff",
+    "typescript",
+    "vue"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "engines": {
     "node": ">=20.19.0"
@@ -16,7 +39,9 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsup",
@@ -24,11 +49,11 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@redocly/openapi-core": "2.82.0",
+    "@redocly/openapi-core": "2.87.0",
     "ajv": "8.20.0",
     "swagger2openapi": "7.0.8",
-    "tar": "7.5.23",
-    "undici": "7.30.2",
+    "tar": "7.5.24",
+    "undici": "7.30.3",
     "yaml": "2.9.1"
   }
 }

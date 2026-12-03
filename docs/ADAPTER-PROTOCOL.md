@@ -7,7 +7,7 @@ Two ways to run an adapter, same contract:
 
 | Mode | How | Used for |
 |---|---|---|
-| Built-in | In-process: an object implementing `Adapter` from `@api-domino/core` | `typescript-vue`, `compile-check` |
+| Built-in | In-process: an object implementing `Adapter` from `@apidominoo/core` | `typescript-vue`, `compile-check` |
 | External | Child process: JSON on stdin, JSON on stdout | Any language, any tool |
 
 ## Versions

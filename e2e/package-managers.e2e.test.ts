@@ -2,7 +2,7 @@ import { spawnSync, type SpawnSyncOptions } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Report } from "@api-domino/core";
+import type { Report } from "@apidominoo/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runtimeNode } from "./runtime.js";
 
@@ -38,18 +38,21 @@ describe.skipIf(!pm)(`demo consumer installed with ${pm ?? "(none)"}`, () => {
       // pnpm pack rewrites workspace:* dependencies to real versions.
       run("pnpm", ["pack", "--pack-destination", tarballs], { cwd: join(repo, "packages", p) });
     }
-    const tgz = (name: string) => `file:${join(tarballs, `api-domino-${name}-0.1.0.tgz`).replaceAll("\\", "/")}`;
+    const tgz = (name: string) => `file:${join(tarballs, `apidominoo-${name}-0.1.0.tgz`).replaceAll("\\", "/")}`;
 
     app = join(work, "my-shop");
     cpSync(demo, app, { recursive: true, filter: (src) => !/[\\/](node_modules|dist|\.vite)([\\/]|$)/.test(src) });
     const pkg = JSON.parse(readFileSync(join(app, "package.json"), "utf8"));
     pkg.name = "my-shop";
-    delete pkg.devDependencies["@api-domino/cli"];
-    pkg.devDependencies["@api-domino/cli"] = tgz("cli");
+    delete pkg.devDependencies["@apidominoo/cli"];
+    pkg.devDependencies["@apidominoo/cli"] = tgz("cli");
     // The packages aren't published, so point the CLI's own dependencies at the tarballs too.
-    const local = { "@api-domino/core": tgz("core"), "@api-domino/adapter-typescript-vue": tgz("adapter-typescript-vue") };
+    const local = { "@apidominoo/core": tgz("core"), "@apidominoo/adapter-typescript-vue": tgz("adapter-typescript-vue") };
     if (pm === "npm") pkg.overrides = local;
-    if (pm === "pnpm") pkg.pnpm = { overrides: local };
+    // pnpm 10+ reads overrides from pnpm-workspace.yaml (pnpm 11+ ignores the package.json "pnpm" field).
+    if (pm === "pnpm") {
+      writeFileSync(join(app, "pnpm-workspace.yaml"), `overrides:\n${Object.entries(local).map(([k, v]) => `  "${k}": "${v}"`).join("\n")}\n`);
+    }
     if (pm === "yarn") {
       pkg.resolutions = local;
       pkg.packageManager = YARN;
@@ -59,11 +62,16 @@ describe.skipIf(!pm)(`demo consumer installed with ${pm ?? "(none)"}`, () => {
 
     const env = { ...process.env, COREPACK_ENABLE_DOWNLOAD_PROMPT: "0", YARN_ENABLE_IMMUTABLE_INSTALLS: "false", CI: "1" };
     if (pm === "npm") run("npm", ["install", "--no-audit", "--no-fund"], { cwd: app, env });
-    if (pm === "pnpm") run("pnpm", ["install", "--ignore-workspace"], { cwd: app, env });
+    if (pm === "pnpm") run("pnpm", ["install"], { cwd: app, env });
     // corepack runs the Yarn version pinned in package.json's "packageManager".
-    if (pm === "yarn") run("corepack", ["yarn", "install"], { cwd: app, env });
+    if (pm === "yarn") {
+      // Node 25+ no longer bundles corepack: run it from npm then.
+      const bundled = spawnSync("corepack", ["--version"], { shell: process.platform === "win32" }).status === 0;
+      if (bundled) run("corepack", ["yarn", "install"], { cwd: app, env });
+      else run("npx", ["--yes", "corepack@0.36.0", "yarn", "install"], { cwd: app, env });
+    }
 
-    const cli = join(app, "node_modules", "@api-domino", "cli", "dist", "bin.js");
+    const cli = join(app, "node_modules", "@apidominoo", "cli", "dist", "bin.js");
     const res = spawnSync(runtimeNode, [cli, "analyze", "--base", "specs/openapi.v1.yaml", "--head", "specs/openapi.v2.yaml", "--format", "json", "--quiet"], {
       cwd: app,
       encoding: "utf8",

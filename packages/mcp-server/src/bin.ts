@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { isSupportedNode, nodeVersionError } from "@api-domino/core";
+import { isSupportedNode, nodeVersionError } from "@apidominoo/core";
 import { createServer } from "./index.js";
 
 if (!isSupportedNode()) {

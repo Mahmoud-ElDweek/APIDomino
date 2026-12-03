@@ -4,7 +4,12 @@ packages:
   - examples/*
   - examples/separate-repos/*
   - e2e
-onlyBuiltDependencies:
-  - "@prisma/engines"
-  - esbuild
-  - prisma
+# Install scripts that may run (pnpm 12 fails on any unlisted one).
+allowBuilds:
+  "@prisma/engines": true
+  esbuild: true
+  prisma: true
+  # Telemetry ping; not needed.
+  "@scarf/scarf": false
+  # Optional native speed-up for BullMQ's msgpack; the JS fallback is used.
+  msgpackr-extract: false

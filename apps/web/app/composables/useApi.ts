@@ -1,4 +1,4 @@
-import type { Report } from "@api-domino/core";
+import type { Report } from "@apidominoo/core";
 
 export interface Project {
   id: string;

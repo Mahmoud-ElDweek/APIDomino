@@ -11,7 +11,7 @@ import {
   newErrors,
   type AdapterInput,
   type Usage,
-} from "@api-domino/core";
+} from "@apidominoo/core";
 import openapiTS, { astToString } from "openapi-typescript";
 import type { TypescriptVueOptions } from "./options.js";
 import { parseTscOutput } from "./tsc-output.js";

@@ -11,7 +11,7 @@ import {
   UseInterceptors,
 } from "@nestjs/common";
 import { FileFieldsInterceptor } from "@nestjs/platform-express";
-import { upgradeReport } from "@api-domino/core";
+import { upgradeReport } from "@apidominoo/core";
 import type { Queue } from "bullmq";
 import { PrismaService } from "./prisma.service.js";
 import { settings } from "./settings.js";

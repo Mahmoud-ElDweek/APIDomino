@@ -1,8 +1,33 @@
 {
-  "name": "@api-domino/mcp-server",
+  "name": "@apidominoo/mcp-server",
   "version": "0.1.0",
   "description": "MCP server exposing API Domino analysis as tools (stdio).",
   "license": "MIT",
+  "author": "Mahmoud Ashraf",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mahmoud-ElDweek/APIDomino.git",
+    "directory": "packages/mcp-server"
+  },
+  "homepage": "https://github.com/Mahmoud-ElDweek/APIDomino#readme",
+  "bugs": {
+    "url": "https://github.com/Mahmoud-ElDweek/APIDomino/issues"
+  },
+  "keywords": [
+    "openapi",
+    "breaking-changes",
+    "api",
+    "contract-testing",
+    "impact-analysis",
+    "oasdiff",
+    "typescript",
+    "vue",
+    "mcp",
+    "claude"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "engines": {
     "node": ">=20.19.0"
@@ -19,7 +44,9 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsup",
@@ -27,8 +54,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@api-domino/adapter-typescript-vue": "workspace:*",
-    "@api-domino/core": "workspace:*",
+    "@apidominoo/adapter-typescript-vue": "workspace:*",
+    "@apidominoo/core": "workspace:*",
     "@modelcontextprotocol/sdk": "1.32.2",
     "zod": "4.6.7"
   }

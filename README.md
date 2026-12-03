@@ -82,7 +82,7 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (layers, data flow, ri
   newer Node; 20.19 is the oldest Node 20 release its dependencies support. CI runs the built CLI's
   end-to-end tests on Node 20.19.0, 22 and 24, on Linux, macOS and Windows.
 - **Contributing** (building and testing this repo): Node.js **22.12+** (Vitest 5, tsup and Nuxt need it)
-  and pnpm 10 (`corepack enable` gives you the pinned pnpm).
+  and pnpm 12 (the version is pinned in `package.json`; pnpm switches to it automatically).
 - git on `PATH` (for `git:<ref>:<path>` specs).
 - Docker, only for the dashboard.
 - oasdiff is downloaded on first use (v1.39.0, checksum-verified, cached in your user cache dir), or
@@ -162,9 +162,9 @@ fails according to `failOn`. Full example: [examples/demo-frontend/README.md](ex
 
 ```sh
 docker compose up -d --wait                       # PostgreSQL :55432, Redis :56379
-pnpm --filter @api-domino/api db:migrate
-pnpm --filter @api-domino/api build && pnpm --filter @api-domino/api start   # http://localhost:3001
-pnpm --filter @api-domino/web dev                                             # http://localhost:3000
+pnpm --filter @apidominoo/api db:migrate
+pnpm --filter @apidominoo/api build && pnpm --filter @apidominoo/api start   # http://localhost:3001
+pnpm --filter @apidominoo/web dev                                             # http://localhost:3000
 ```
 
 Create a project whose root is the absolute path of `examples/demo-frontend`, upload

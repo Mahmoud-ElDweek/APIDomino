@@ -3,7 +3,7 @@
   "compilerOptions": {
     "rootDir": "..",
     "noEmit": true,
-    "paths": { "@api-domino/core": ["../core/src/index.ts"] }
+    "paths": { "@apidominoo/core": ["../core/src/index.ts"] }
   },
   "include": ["src", "test"]
 }

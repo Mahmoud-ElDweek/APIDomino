@@ -49,7 +49,7 @@ runs:
       uses: pnpm/action-setup@v6
       with:
         # Must match "packageManager" in the root package.json.
-        version: 10.33.0
+        version: 12.26.0
 
     - name: Set up Node.js
       uses: actions/setup-node@v7

@@ -1,5 +1,5 @@
 {
-  "name": "@api-domino/e2e",
+  "name": "@apidominoo/e2e",
   "private": true,
   "type": "module",
   "description": "End-to-end assertions: the built CLI against examples/demo-frontend.",
@@ -7,7 +7,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@api-domino/core": "workspace:*",
+    "@apidominoo/core": "workspace:*",
     "@modelcontextprotocol/sdk": "1.32.2"
   }
 }

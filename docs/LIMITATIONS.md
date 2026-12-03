@@ -151,3 +151,19 @@ Each entry says what the POC does today and what a full version would do.
 - The "tipping domino" animation is simple: fallen tiles animate from upright to flat, in chain order.
 - `msgpackr-extract` (an optional native speed-up used by BullMQ) is not built (pnpm's build-script
   allowlist); BullMQ falls back to plain JavaScript.
+
+## Dependencies held back on purpose
+
+All dependencies are on their latest version except these, each for a concrete reason:
+
+- **TypeScript stays on 5.9.** TypeScript 7 is the native rewrite without the JavaScript compiler API that
+  openapi-typescript (which requires 5.x), vue-tsc and tsup's type bundling use.
+- **undici stays on 7.x and tar on 7.x.** undici 8 needs Node 22.19 and tar 8 needs Node 22, but the
+  published packages support Node 20.19.
+- **Prisma stays on 7.10.** Prisma 8 is still a release candidate.
+- **The demo apps stay on Vitest 4 and jsdom 29.** Vitest 5 and jsdom 30+ need Node 22, and the demos'
+  own tests run inside the Node 20.19 end-to-end job.
+- **@types/node stays on 22.** Newer type definitions would let code use Node APIs the Node 20.19 runtime
+  doesn't have, without a compile error.
+- `msgpackr-extract` (optional BullMQ speed-up) and `@scarf/scarf` (a telemetry script) are not allowed to
+  run install scripts (`allowBuilds` in pnpm-workspace.yaml).

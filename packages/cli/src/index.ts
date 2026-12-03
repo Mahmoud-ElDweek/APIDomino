@@ -35,8 +35,8 @@ import {
   type ApiDominoConfig,
   type FailOn,
   type ReportFormat,
-} from "@api-domino/core";
-import { findVueTsc, typescriptVueAdapter } from "@api-domino/adapter-typescript-vue";
+} from "@apidominoo/core";
+import { findVueTsc, typescriptVueAdapter } from "@apidominoo/adapter-typescript-vue";
 
 export const VERSION = "0.1.0";
 

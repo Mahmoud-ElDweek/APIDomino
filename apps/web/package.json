@@ -1,5 +1,5 @@
 {
-  "name": "@api-domino/web",
+  "name": "@apidominoo/web",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -13,9 +13,9 @@
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
-    "@api-domino/core": "workspace:*",
+    "@apidominoo/core": "workspace:*",
     "cytoscape": "3.35.0",
-    "nuxt": "4.4.8",
+    "nuxt": "4.7.1",
     "vue": "3.5.46"
   },
   "devDependencies": {

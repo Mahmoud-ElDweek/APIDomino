@@ -1,8 +1,31 @@
 {
-  "name": "@api-domino/adapter-typescript-vue",
+  "name": "@apidominoo/adapter-typescript-vue",
   "version": "0.1.0",
   "description": "API Domino consumer adapter for TypeScript + Vue: typed check (vue-tsc) and AST scan (ts-morph).",
   "license": "MIT",
+  "author": "Mahmoud Ashraf",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mahmoud-ElDweek/APIDomino.git",
+    "directory": "packages/adapter-typescript-vue"
+  },
+  "homepage": "https://github.com/Mahmoud-ElDweek/APIDomino#readme",
+  "bugs": {
+    "url": "https://github.com/Mahmoud-ElDweek/APIDomino/issues"
+  },
+  "keywords": [
+    "openapi",
+    "breaking-changes",
+    "api",
+    "contract-testing",
+    "impact-analysis",
+    "oasdiff",
+    "typescript",
+    "vue"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "engines": {
     "node": ">=20.19.0"
@@ -16,7 +39,9 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsup",
@@ -24,7 +49,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@api-domino/core": "workspace:*",
+    "@apidominoo/core": "workspace:*",
     "@vue/compiler-sfc": "3.5.46",
     "graphology": "0.26.0",
     "graphology-shortest-path": "2.1.0",

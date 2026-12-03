@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { normalizeOasdiff, type AdapterOutput, type OasdiffEntry } from "@api-domino/core";
+import { normalizeOasdiff, type AdapterOutput, type OasdiffEntry } from "@apidominoo/core";
 import { beforeAll, describe, expect, it } from "vitest";
 import { astScan, buildImportGraph, loadSources, typescriptVueAdapter } from "../src/index.js";
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Change } from "@api-domino/core";
+import type { Change } from "@apidominoo/core";
 import type { Analysis } from "~/composables/useApi";
 
 const route = useRoute();

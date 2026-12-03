@@ -111,7 +111,7 @@ jobs:
       - name: Install the demo consumer with ${{ matrix.pm }} and analyze it
         env:
           API_DOMINO_E2E_PM: ${{ matrix.pm }}
-        run: pnpm --filter @api-domino/e2e exec vitest run package-managers.e2e.test.ts
+        run: pnpm --filter @apidominoo/e2e exec vitest run package-managers.e2e.test.ts
 
   api:
     name: API + dashboard slice
@@ -148,14 +148,14 @@ jobs:
         run: pnpm build
       - name: Migrate and build the API
         run: |
-          pnpm --filter @api-domino/api db:migrate
-          pnpm --filter @api-domino/api build
+          pnpm --filter @apidominoo/api db:migrate
+          pnpm --filter @apidominoo/api build
       - name: Build the dashboard
-        run: pnpm --filter @api-domino/web build
+        run: pnpm --filter @apidominoo/web build
       - name: API produces the same report as the CLI
         env:
           API_DOMINO_E2E_SERVICES: "1"
-        run: pnpm --filter @api-domino/e2e exec vitest run api.e2e.test.ts
+        run: pnpm --filter @apidominoo/e2e exec vitest run api.e2e.test.ts
 
   action:
     name: Action smoke test
