@@ -8,13 +8,13 @@
   },
   "scripts": {
     "build": "pnpm --filter \"./packages/**\" build",
-    "test": "pnpm --filter \"./packages/**\" --filter @apidominoo/api test",
-    "typecheck": "pnpm --filter \"./packages/**\" --filter @apidominoo/api --filter @apidominoo/web typecheck",
-    "e2e": "pnpm build:plugin && pnpm --filter @apidominoo/e2e test",
+    "test": "pnpm --filter \"./packages/**\" --filter @api-dominoo/api test",
+    "typecheck": "pnpm --filter \"./packages/**\" --filter @api-dominoo/api --filter @api-dominoo/web typecheck",
+    "e2e": "pnpm build:plugin && pnpm --filter @api-dominoo/e2e test",
     "build:plugin": "pnpm build && node scripts/build-plugin.mjs",
     "lint:workflows": "node scripts/lint-workflows.mjs",
     "services:up": "docker compose up -d --wait",
-    "e2e:api": "pnpm services:up && pnpm --filter @apidominoo/api db:migrate && pnpm --filter @apidominoo/api build && node scripts/with-env.mjs API_DOMINO_E2E_SERVICES=1 -- pnpm --filter @apidominoo/e2e exec vitest run api.e2e.test.ts"
+    "e2e:api": "pnpm services:up && pnpm --filter @api-dominoo/api db:migrate && pnpm --filter @api-dominoo/api build && node scripts/with-env.mjs API_DOMINO_E2E_SERVICES=1 -- pnpm --filter @api-dominoo/e2e exec vitest run api.e2e.test.ts"
   },
   "devDependencies": {
     "@types/node": "22.20.7",

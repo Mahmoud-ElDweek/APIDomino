@@ -6,8 +6,8 @@ const src = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 export default defineConfig({
   resolve: {
     alias: {
-      "@apidominoo/core": src("../core/src/index.ts"),
-      "@apidominoo/adapter-typescript-vue": src("../adapter-typescript-vue/src/index.ts"),
+      "@api-dominoo/core": src("../core/src/index.ts"),
+      "@api-dominoo/adapter-typescript-vue": src("../adapter-typescript-vue/src/index.ts"),
     },
   },
 });

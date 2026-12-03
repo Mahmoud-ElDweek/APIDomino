@@ -7,7 +7,7 @@ import {
   type GraphEdge,
   type GraphNode,
   type Usage,
-} from "@apidominoo/core";
+} from "@api-dominoo/core";
 import { bidirectional } from "graphology-shortest-path/unweighted.js";
 import { endpointKey } from "./ast-scan.js";
 import type { ImportGraph } from "./import-graph.js";

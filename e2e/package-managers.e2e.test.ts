@@ -2,7 +2,7 @@ import { spawnSync, type SpawnSyncOptions } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Report } from "@apidominoo/core";
+import type { Report } from "@api-dominoo/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runtimeNode } from "./runtime.js";
 
@@ -38,16 +38,16 @@ describe.skipIf(!pm)(`demo consumer installed with ${pm ?? "(none)"}`, () => {
       // pnpm pack rewrites workspace:* dependencies to real versions.
       run("pnpm", ["pack", "--pack-destination", tarballs], { cwd: join(repo, "packages", p) });
     }
-    const tgz = (name: string) => `file:${join(tarballs, `apidominoo-${name}-0.1.0.tgz`).replaceAll("\\", "/")}`;
+    const tgz = (name: string) => `file:${join(tarballs, `api-dominoo-${name}-0.1.0.tgz`).replaceAll("\\", "/")}`;
 
     app = join(work, "my-shop");
     cpSync(demo, app, { recursive: true, filter: (src) => !/[\\/](node_modules|dist|\.vite)([\\/]|$)/.test(src) });
     const pkg = JSON.parse(readFileSync(join(app, "package.json"), "utf8"));
     pkg.name = "my-shop";
-    delete pkg.devDependencies["@apidominoo/cli"];
-    pkg.devDependencies["@apidominoo/cli"] = tgz("cli");
+    delete pkg.devDependencies["@api-dominoo/cli"];
+    pkg.devDependencies["@api-dominoo/cli"] = tgz("cli");
     // The packages aren't published, so point the CLI's own dependencies at the tarballs too.
-    const local = { "@apidominoo/core": tgz("core"), "@apidominoo/adapter-typescript-vue": tgz("adapter-typescript-vue") };
+    const local = { "@api-dominoo/core": tgz("core"), "@api-dominoo/adapter-typescript-vue": tgz("adapter-typescript-vue") };
     if (pm === "npm") pkg.overrides = local;
     // pnpm 10+ reads overrides from pnpm-workspace.yaml (pnpm 11+ ignores the package.json "pnpm" field).
     if (pm === "pnpm") {
@@ -71,7 +71,7 @@ describe.skipIf(!pm)(`demo consumer installed with ${pm ?? "(none)"}`, () => {
       else run("npx", ["--yes", "corepack@0.36.0", "yarn", "install"], { cwd: app, env });
     }
 
-    const cli = join(app, "node_modules", "@apidominoo", "cli", "dist", "bin.js");
+    const cli = join(app, "node_modules", "@api-dominoo", "cli", "dist", "bin.js");
     const res = spawnSync(runtimeNode, [cli, "analyze", "--base", "specs/openapi.v1.yaml", "--head", "specs/openapi.v2.yaml", "--format", "json", "--quiet"], {
       cwd: app,
       encoding: "utf8",

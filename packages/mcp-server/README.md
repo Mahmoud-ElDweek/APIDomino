@@ -1,4 +1,4 @@
-# @apidominoo/mcp-server
+# @api-dominoo/mcp-server
 
 An [MCP](https://modelcontextprotocol.io) server (stdio) that gives AI agents
 [API Domino](https://github.com/Mahmoud-ElDweek/APIDomino)'s analysis as tools:
@@ -18,7 +18,7 @@ Errors come back as tool errors that point to `api-domino doctor`. Credentials a
   "mcpServers": {
     "api-domino": {
       "command": "npx",
-      "args": ["-y", "@apidominoo/mcp-server"],
+      "args": ["-y", "@api-dominoo/mcp-server"],
       "env": { "BACKEND_SPEC_TOKEN": "${BACKEND_SPEC_TOKEN}" }
     }
   }

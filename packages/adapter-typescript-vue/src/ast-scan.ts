@@ -1,4 +1,4 @@
-import { fieldLeaf, type Change, type Usage } from "@apidominoo/core";
+import { fieldLeaf, type Change, type Usage } from "@api-dominoo/core";
 import { Node, SyntaxKind, type CallExpression } from "ts-morph";
 import type { ConsumerSources, ScriptUnit } from "./sources.js";
 import { asHttpCall, shapeMatchesPath } from "./url-shape.js";

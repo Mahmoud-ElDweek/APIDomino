@@ -51,7 +51,7 @@ npx @modelcontextprotocol/inspector node ../../plugin/dist/mcp-server.js
 
 In the Inspector, run `analyze_api_change` with `{ "runTests": false }`, or `get_related_tests` with
 `{ "files": ["src/services/CartService.ts"] }`. The repository also has an automated check that does the
-same with the SDK client: `pnpm --filter @apidominoo/e2e test`.
+same with the SDK client: `pnpm --filter @api-dominoo/e2e test`.
 
 ### Test the hook by hand
 

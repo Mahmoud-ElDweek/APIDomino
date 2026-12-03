@@ -19,8 +19,8 @@ const common = {
   logLevel: "warning",
   legalComments: "external",
   alias: {
-    "@apidominoo/core": at("packages/core/src/index.ts"),
-    "@apidominoo/adapter-typescript-vue": at("packages/adapter-typescript-vue/src/index.ts"),
+    "@api-dominoo/core": at("packages/core/src/index.ts"),
+    "@api-dominoo/adapter-typescript-vue": at("packages/adapter-typescript-vue/src/index.ts"),
   },
   // CommonJS dependencies (typescript, ts-morph, ...) use require, __filename and __dirname;
   // give every ESM output file its own.

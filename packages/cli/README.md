@@ -1,4 +1,4 @@
-# @apidominoo/cli
+# @api-dominoo/cli
 
 **Know what falls before you push.** `api-domino` compares two versions of your OpenAPI spec, finds the
 frontend code each change breaks, runs the related tests, and gives you one verdict: `safe`,
@@ -10,7 +10,7 @@ by [oasdiff](https://github.com/oasdiff/oasdiff) (Apache-2.0), downloaded once a
 ## Install
 
 ```sh
-npm install --save-dev @apidominoo/cli
+npm install --save-dev @api-dominoo/cli
 npx api-domino doctor
 ```
 

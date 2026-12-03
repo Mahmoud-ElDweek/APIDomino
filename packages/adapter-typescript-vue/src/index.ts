@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import type { Adapter, AdapterInput, AdapterOutput, Usage } from "@apidominoo/core";
+import type { Adapter, AdapterInput, AdapterOutput, Usage } from "@api-dominoo/core";
 import { astScan } from "./ast-scan.js";
 import { buildChains } from "./chains.js";
 import { buildImportGraph, readAliases } from "./import-graph.js";

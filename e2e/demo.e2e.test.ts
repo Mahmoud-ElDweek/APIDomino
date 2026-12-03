@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { beforeAll, describe, expect, it } from "vitest";
 import { runtimeNode, runtimeNodeVersion } from "./runtime.js";
-import type { Report } from "@apidominoo/core";
+import type { Report } from "@api-dominoo/core";
 
 /**
  * End-to-end: runs the *built* CLI on examples/demo-frontend and asserts the demo expectations

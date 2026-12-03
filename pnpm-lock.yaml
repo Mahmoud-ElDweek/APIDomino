@@ -209,10 +209,10 @@ importers:
 
   apps/api:
     dependencies:
-      '@apidominoo/adapter-typescript-vue':
+      '@api-dominoo/adapter-typescript-vue':
         specifier: workspace:*
         version: link:../../packages/adapter-typescript-vue
-      '@apidominoo/core':
+      '@api-dominoo/core':
         specifier: workspace:*
         version: link:../../packages/core
       '@nestjs/bullmq':
@@ -258,7 +258,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@apidominoo/core':
+      '@api-dominoo/core':
         specifier: workspace:*
         version: link:../../packages/core
       cytoscape:
@@ -283,7 +283,7 @@ importers:
 
   e2e:
     devDependencies:
-      '@apidominoo/core':
+      '@api-dominoo/core':
         specifier: workspace:*
         version: link:../packages/core
       '@modelcontextprotocol/sdk':
@@ -305,7 +305,7 @@ importers:
         specifier: 3.5.46
         version: 3.5.46(typescript@5.9.3)
     devDependencies:
-      '@apidominoo/cli':
+      '@api-dominoo/cli':
         specifier: workspace:*
         version: link:../../packages/cli
       '@vitejs/plugin-vue':
@@ -382,7 +382,7 @@ importers:
         specifier: 3.5.46
         version: 3.5.46(typescript@5.9.3)
     devDependencies:
-      '@apidominoo/cli':
+      '@api-dominoo/cli':
         specifier: workspace:*
         version: link:../../../packages/cli
       '@vitejs/plugin-vue':
@@ -415,7 +415,7 @@ importers:
 
   packages/adapter-typescript-vue:
     dependencies:
-      '@apidominoo/core':
+      '@api-dominoo/core':
         specifier: workspace:*
         version: link:../core
       '@vue/compiler-sfc':
@@ -446,10 +446,10 @@ importers:
 
   packages/cli:
     dependencies:
-      '@apidominoo/adapter-typescript-vue':
+      '@api-dominoo/adapter-typescript-vue':
         specifier: workspace:*
         version: link:../adapter-typescript-vue
-      '@apidominoo/core':
+      '@api-dominoo/core':
         specifier: workspace:*
         version: link:../core
 
@@ -476,10 +476,10 @@ importers:
 
   packages/mcp-server:
     dependencies:
-      '@apidominoo/adapter-typescript-vue':
+      '@api-dominoo/adapter-typescript-vue':
         specifier: workspace:*
         version: link:../adapter-typescript-vue
-      '@apidominoo/core':
+      '@api-dominoo/core':
         specifier: workspace:*
         version: link:../core
       '@modelcontextprotocol/sdk':

@@ -1,7 +1,7 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Report } from "@apidominoo/core";
+import type { Report } from "@api-dominoo/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /**

@@ -1,4 +1,4 @@
-import { externalRefs } from "@apidominoo/core";
+import { externalRefs } from "@api-dominoo/core";
 import { parse } from "yaml";
 
 /**

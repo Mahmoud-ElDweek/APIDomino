@@ -162,9 +162,9 @@ fails according to `failOn`. Full example: [examples/demo-frontend/README.md](ex
 
 ```sh
 docker compose up -d --wait                       # PostgreSQL :55432, Redis :56379
-pnpm --filter @apidominoo/api db:migrate
-pnpm --filter @apidominoo/api build && pnpm --filter @apidominoo/api start   # http://localhost:3001
-pnpm --filter @apidominoo/web dev                                             # http://localhost:3000
+pnpm --filter @api-dominoo/api db:migrate
+pnpm --filter @api-dominoo/api build && pnpm --filter @api-dominoo/api start   # http://localhost:3001
+pnpm --filter @api-dominoo/web dev                                             # http://localhost:3000
 ```
 
 Create a project whose root is the absolute path of `examples/demo-frontend`, upload

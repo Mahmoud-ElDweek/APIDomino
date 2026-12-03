@@ -1,5 +1,5 @@
 import { isAbsolute, relative } from "node:path";
-import { toPosix, type CompilerError } from "@apidominoo/core";
+import { toPosix, type CompilerError } from "@api-dominoo/core";
 
 /** `file(line,col): error TSxxxx: message` as printed by tsc / vue-tsc with `--pretty false`. */
 const HEADER = /^(?<file>.+?)\((?<line>\d+),(?<col>\d+)\): error (?<code>TS\d+): (?<message>.*)$/;

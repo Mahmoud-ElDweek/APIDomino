@@ -1,8 +1,8 @@
-# @apidominoo/adapter-typescript-vue
+# @api-dominoo/adapter-typescript-vue
 
 The Vue 3 + TypeScript adapter for [API Domino](https://github.com/Mahmoud-ElDweek/APIDomino). It is
-included in [`@apidominoo/cli`](https://www.npmjs.com/package/@apidominoo/cli); install it on its own
-only if you embed `@apidominoo/core` in your own tool.
+included in [`@api-dominoo/cli`](https://www.npmjs.com/package/@api-dominoo/cli); install it on its own
+only if you embed `@api-dominoo/core` in your own tool.
 
 For each API change it finds:
 

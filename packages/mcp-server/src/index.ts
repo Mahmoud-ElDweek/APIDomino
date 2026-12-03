@@ -8,8 +8,8 @@ import {
   resolveConfig,
   selectRelatedTests,
   type Adapter,
-} from "@apidominoo/core";
-import { typescriptVueAdapter } from "@apidominoo/adapter-typescript-vue";
+} from "@api-dominoo/core";
+import { typescriptVueAdapter } from "@api-dominoo/adapter-typescript-vue";
 
 export const SERVER_VERSION = "0.1.0";
 

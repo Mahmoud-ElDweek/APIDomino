@@ -9,8 +9,8 @@ import {
   normalizeConfig,
   type AnalyzeResult,
   type ApiDominoConfig,
-} from "@apidominoo/core";
-import { typescriptVueAdapter } from "@apidominoo/adapter-typescript-vue";
+} from "@api-dominoo/core";
+import { typescriptVueAdapter } from "@api-dominoo/adapter-typescript-vue";
 import { parse } from "yaml";
 import { assertSafeSpec } from "./spec-safety.js";
 

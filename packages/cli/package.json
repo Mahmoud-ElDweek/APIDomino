@@ -1,5 +1,5 @@
 {
-  "name": "@apidominoo/cli",
+  "name": "@api-dominoo/cli",
   "version": "0.1.0",
   "description": "api-domino command: know what falls before you push.",
   "license": "MIT",
@@ -52,7 +52,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@apidominoo/adapter-typescript-vue": "workspace:*",
-    "@apidominoo/core": "workspace:*"
+    "@api-dominoo/adapter-typescript-vue": "workspace:*",
+    "@api-dominoo/core": "workspace:*"
   }
 }
