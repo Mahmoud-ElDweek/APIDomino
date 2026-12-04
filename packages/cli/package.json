@@ -1,6 +1,6 @@
 {
   "name": "@api-dominoo/cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "api-domino command: know what falls before you push.",
   "license": "MIT",
   "author": "Mahmoud Ashraf",

@@ -1,6 +1,6 @@
 {
   "name": "@api-dominoo/core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "API Domino core: deterministic API change detection, impact analysis, risk scoring and reporting.",
   "license": "MIT",
   "author": "Mahmoud Ashraf",

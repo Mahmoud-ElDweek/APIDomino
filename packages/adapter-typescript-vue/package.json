@@ -1,6 +1,6 @@
 {
   "name": "@api-dominoo/adapter-typescript-vue",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "API Domino consumer adapter for TypeScript + Vue: typed check (vue-tsc) and AST scan (ts-morph).",
   "license": "MIT",
   "author": "Mahmoud Ashraf",

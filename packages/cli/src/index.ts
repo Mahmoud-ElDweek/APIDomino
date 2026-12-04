@@ -42,7 +42,7 @@ import {
 import { findVueTsc, typescriptVueAdapter } from "@api-dominoo/adapter-typescript-vue";
 import { renderDashboardHtml } from "./html.js";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 
 export { builtinAdapters } from "./adapters.js";
 import { builtinAdapters } from "./adapters.js";

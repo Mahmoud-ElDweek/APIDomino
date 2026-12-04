@@ -121,8 +121,8 @@ describe("plugin packaging for the marketplace", () => {
     const res = spawnSync(runtimeNode, ["--input-type=module", "-e", code], { encoding: "utf8", env: { ...process.env, CLAUDE_PLUGIN_ROOT: bare } });
     const [cli, mcp] = JSON.parse(res.stdout);
     expect(cli.source).toBe("npm");
-    expect(cli.args.slice(1)).toEqual(["--yes", "--package", "@api-dominoo/cli@0.1.0", "--", "api-domino"]);
-    expect(mcp.args.slice(1)).toEqual(["--yes", "--package", "@api-dominoo/mcp-server@0.1.0", "--", "api-domino-mcp"]);
+    expect(cli.args.slice(1)).toEqual(["--yes", "--package", "@api-dominoo/cli@0.2.0", "--", "api-domino"]);
+    expect(mcp.args.slice(1)).toEqual(["--yes", "--package", "@api-dominoo/mcp-server@0.2.0", "--", "api-domino-mcp"]);
     expect(cli.args[0]).toMatch(/npx-cli.js$/);
   });
 });

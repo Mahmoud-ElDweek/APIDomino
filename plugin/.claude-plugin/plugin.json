@@ -1,7 +1,7 @@
 {
   "name": "api-domino",
   "displayName": "API Domino",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Know what falls before you push: detects breaking OpenAPI changes, finds the consumer code that breaks, and runs the related tests.",
   "author": {
     "name": "API Domino contributors"

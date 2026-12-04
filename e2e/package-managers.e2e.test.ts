@@ -38,7 +38,7 @@ describe.skipIf(!pm)(`demo consumer installed with ${pm ?? "(none)"}`, () => {
       // pnpm pack rewrites workspace:* dependencies to real versions.
       run("pnpm", ["pack", "--pack-destination", tarballs], { cwd: join(repo, "packages", p) });
     }
-    const tgz = (name: string) => `file:${join(tarballs, `api-dominoo-${name}-0.1.0.tgz`).replaceAll("\\", "/")}`;
+    const tgz = (name: string) => `file:${join(tarballs, `api-dominoo-${name}-0.2.0.tgz`).replaceAll("\\", "/")}`;
 
     app = join(work, "my-shop");
     cpSync(demo, app, { recursive: true, filter: (src) => !/[\\/](node_modules|dist|\.vite)([\\/]|$)/.test(src) });
