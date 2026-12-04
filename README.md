@@ -13,8 +13,8 @@ API Domino finds the impact of an API change before it ships:
 4. It selects and runs the related tests against the new spec.
 5. It scores the risk and gives a verdict: `safe`, `review-required` or `blocked`.
 
-You can use it from a CLI, an MCP server or Claude Code plugin, a GitHub Action, or a small web
-dashboard. Every entry point runs the same deterministic `analyze()` from `packages/core`. No AI is
+You can use it from live pages in your dev servers (each frontend app, and one page for the backend),
+a CLI, an MCP server or Claude Code plugin, or a GitHub Action. Every entry point runs the same deterministic `analyze()` from `packages/core`. No AI is
 involved in detection.
 
 ```text
@@ -67,12 +67,13 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (layers, data flow, ri
 |---|---|
 | `packages/core` | Change detection, adapter protocol, compile-check adapter, tests, risk, report, config |
 | `packages/adapter-typescript-vue` | Consumer analysis for TypeScript + Vue |
-| `packages/cli` | `api-domino analyze \| adapter \| doctor` |
+| `packages/cli` | `api-domino init \| check \| sync \| ui \| analyze \| doctor`, the Vite plugin (`@api-dominoo/cli/vite`) and the dashboard page |
 | `packages/mcp-server` | MCP tools `analyze_api_change`, `get_related_tests` |
 | `plugin/` | Claude Code plugin (packaging only) |
 | `action/` | GitHub Action (composite) |
 | `apps/api`, `apps/web` | NestJS + BullMQ + PostgreSQL API, and a Nuxt 4 dashboard |
 | `examples/demo-frontend` | Vue 3 demo app with v1/v2 specs, used as end-to-end proof |
+| `examples/separate-repos` | A NestJS backend and two Vite + Vue apps (shop, admin) with live dashboards |
 | `e2e/` | End-to-end assertions against the built tools |
 
 ## Requirements
@@ -84,7 +85,7 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (layers, data flow, ri
 - **Contributing** (building and testing this repo): Node.js **22.12+** (Vitest 5, tsup and Nuxt need it)
   and pnpm 12 (the version is pinned in `package.json`; pnpm switches to it automatically).
 - git on `PATH` (for `git:<ref>:<path>` specs).
-- Docker, only for the dashboard.
+- Docker, only for the optional self-hosted analysis server.
 - oasdiff is downloaded on first use (v1.39.0, checksum-verified, cached in your user cache dir), or
   set `API_DOMINO_OASDIFF_PATH` to your own binary.
 
@@ -95,9 +96,38 @@ pnpm build
 
 ## Quick start
 
+Like Swagger UI, but for the consumers: every frontend app serves a page showing what the backend's
+newest spec breaks in it, and the backend gets one page with every app.
+
+**Frontend app** (Vite + Vue), in the app's folder:
+
+```sh
+npm install -D @api-dominoo/cli
+npx api-domino init      # one question: where is the backend's spec? (found by itself if the backend runs)
+npm run dev              # Vite prints:  ➜  API Domino: http://localhost:5173/__api-domino/
+```
+
+The page shows the verdict, the domino chain, the components that break (file and line), the tests that
+fail and a suggested fix. When the backend's spec changes, it updates by itself. When you've updated the
+app, `npx api-domino sync` moves it to the new spec.
+
+**Backend** (any language or framework), next to the running server:
+
+```sh
+npx @api-dominoo/cli ui  # finds the server's spec, opens http://localhost:4400
+```
+
+Paste each app's dashboard link (e.g. `http://localhost:5173/__api-domino`) into the page's "Add app"
+box once. Each row shows what your current spec breaks in that app, proven by the app's own compiler and
+tests. Deployed apps can publish a snapshot with their build (`apiDomino({ publish: true })`).
+Everything about the pages: [docs/DASHBOARDS.md](docs/DASHBOARDS.md). A working setup with a NestJS
+backend and two apps: [examples/separate-repos](examples/separate-repos/backend/README.md).
+
 ### CLI
 
-Add an `api-domino.config.yaml` to the consumer project:
+For CI and scripts. A frontend synced with `init` uses `check` (backend's current spec against the
+app's lock; changes nothing) and `sync` (accept it). To compare two specs directly, add an
+`api-domino.config.yaml` to the consumer project:
 
 ```yaml
 spec:
@@ -118,6 +148,7 @@ Then:
 
 ```sh
 api-domino doctor                                  # what is missing?
+api-domino check --format html                     # the dashboard page as one file to share
 api-domino analyze                                 # markdown report, specs from the config
 api-domino analyze --base git:main:specs/openapi.yaml --head specs/openapi.yaml --format agent
 api-domino analyze --format json --out report.json --no-tests
@@ -158,7 +189,10 @@ hook checks every edit to the configured head spec against `git:HEAD`. See
 The action writes the Markdown report to the job summary, uploads the JSON report as an artifact, and
 fails according to `failOn`. Full example: [examples/demo-frontend/README.md](examples/demo-frontend/README.md).
 
-### Dashboard
+### Self-hosted analysis server (optional)
+
+A separate, heavier option for running analyses on a server and keeping their history. The pages above
+don't need it.
 
 ```sh
 docker compose up -d --wait                       # PostgreSQL :55432, Redis :56379

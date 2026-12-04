@@ -152,6 +152,24 @@ Each entry says what the POC does today and what a full version would do.
 - `msgpackr-extract` (an optional native speed-up used by BullMQ) is not built (pnpm's build-script
   allowlist); BullMQ falls back to plain JavaScript.
 
+## Dashboards (app pages, `api-domino ui`, `init`)
+
+See [DASHBOARDS.md](DASHBOARDS.md).
+
+- Live app pages need Vite (`@api-dominoo/cli/vite`). Next.js, Nuxt and Angular apps don't have a live
+  integration yet; they can use `check --format html`. The typed check covers TypeScript + Vue.
+- `init` sets up Vite + Vue apps only. It edits `vite.config.*` only when the file has a single
+  `plugins: [...]` list and ES module imports; otherwise it prints the two lines to add.
+- Spec detection probes a fixed list of local ports and paths. A backend elsewhere is given with
+  `--spec`.
+- The backend page runs next to the backend, not inside it (no NestJS/Spring/FastAPI route yet).
+- A snapshot (`publish: true`) is as of its build. The backend page can't ask it to check a newer
+  spec, so a snapshot row can be older than the backend's current spec; the page shows its time.
+- Apps on other machines need a shared link token (`API_DOMINO_LINK_TOKEN`). There are no user accounts
+  or roles.
+- The pages are tested with component tests (jsdom) and end-to-end through their JSON and HTML, but not
+  in a real browser by an automated UI test.
+
 ## Dependencies held back on purpose
 
 All dependencies are on their latest version except these, each for a concrete reason:
