@@ -1,5 +1,8 @@
 # @api-dominoo/mcp-server
 
+> **Using Claude Code?** Install the plugin instead; it runs this server for you:
+> `/plugin marketplace add Mahmoud-ElDweek/APIDomino`, then `/plugin install api-domino@api-dominoo`.
+
 An [MCP](https://modelcontextprotocol.io) server (stdio) that gives AI agents
 [API Domino](https://github.com/Mahmoud-ElDweek/APIDomino)'s analysis as tools:
 
@@ -11,7 +14,7 @@ An [MCP](https://modelcontextprotocol.io) server (stdio) that gives AI agents
 It reads `api-domino.config.yaml` from the project (`CLAUDE_PROJECT_DIR` or the working directory).
 Errors come back as tool errors that point to `api-domino doctor`. Credentials are never returned.
 
-## Use it
+## Use it in other MCP clients (Cursor, VS Code, ...)
 
 ```json
 {

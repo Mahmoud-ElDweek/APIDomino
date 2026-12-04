@@ -1,5 +1,8 @@
 # @api-dominoo/adapter-typescript-vue
 
+> **Looking for API Domino?** Install the CLI instead: `npm install -D @api-dominoo/cli`, then
+> `npx api-domino init`. It includes this package. [Get started](https://www.npmjs.com/package/@api-dominoo/cli)
+
 The Vue 3 + TypeScript adapter for [API Domino](https://github.com/Mahmoud-ElDweek/APIDomino). It is
 included in [`@api-dominoo/cli`](https://www.npmjs.com/package/@api-dominoo/cli); install it on its own
 only if you embed `@api-dominoo/core` in your own tool.
