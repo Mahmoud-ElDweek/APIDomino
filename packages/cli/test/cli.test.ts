@@ -20,7 +20,7 @@ describe("api-domino CLI", () => {
   it("returns 2 for tool errors with a doctor hint", async () => {
     const io = capture();
     expect(await main(["analyze", "--format", "pdf"], io)).toBe(2);
-    expect(io.err).toMatch(/--format must be json, md or agent[\s\S]*api-domino doctor/);
+    expect(io.err).toMatch(/--format must be json, md, agent or html[\s\S]*api-domino doctor/);
     expect(await main(["adapter", "cobol"], capture())).toBe(2);
     expect(await main(["frobnicate"], capture())).toBe(2);
   });

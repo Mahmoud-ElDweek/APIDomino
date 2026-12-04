@@ -4,7 +4,7 @@
 // - plugin/dist/: local builds of the MCP server and the CLI (not committed). Without them the plugin
 //   runs @api-dominoo/mcp-server and @api-dominoo/cli from npm instead (plugin/scripts/run-package.mjs).
 // Usage: node scripts/build-plugin.mjs
-import { rm, stat, writeFile } from "node:fs/promises";
+import { cp, rm, stat, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
@@ -86,6 +86,9 @@ await build({
     ].join("\n"),
   },
 });
+
+// The dashboard page (built by packages/cli: `vite build --config ui/vite.config.ts`).
+await cp(at("packages/cli/dist/ui"), `${outdir}/ui`, { recursive: true });
 
 await writeFile(`${outdir}/package.json`, `${JSON.stringify({ type: "module", private: true }, null, 2)}\n`);
 for (const f of ["dist/mcp-server.js", "dist/cli.js", "lib/hook-config.mjs"]) {

@@ -1,0 +1,210 @@
+{
+  "version": 2,
+  "generatedAt": "2026-12-04T00:44:19.836Z",
+  "base": "specs/openapi.v1.yaml",
+  "head": "specs/openapi.v2.yaml",
+  "changes": [
+    {
+      "id": "933cfdfab20c",
+      "ruleId": "response-required-property-removed",
+      "severity": "breaking",
+      "method": "GET",
+      "path": "/products/{id}",
+      "location": "response",
+      "kind": "removed",
+      "message": "removed the required property `id` from the response with the `200` status",
+      "fieldPath": "id"
+    },
+    {
+      "id": "db2d72bc92a3",
+      "ruleId": "response-required-property-added",
+      "severity": "info",
+      "method": "GET",
+      "path": "/products/{id}",
+      "location": "response",
+      "kind": "added",
+      "message": "added the required property `productId` to the response with the `200` status",
+      "fieldPath": "productId"
+    }
+  ],
+  "usages": [
+    {
+      "changeId": "933cfdfab20c",
+      "consumer": "web",
+      "file": "src/components/ProductDetails.vue",
+      "line": 17,
+      "confidence": "confirmed",
+      "strategy": "typed-check",
+      "evidence": "TS2339: Property 'id' does not exist on type '{ productId: number; name: string; price: number; }'."
+    },
+    {
+      "changeId": "933cfdfab20c",
+      "consumer": "web",
+      "file": "src/legacy/analytics.ts",
+      "line": 6,
+      "confidence": "potential",
+      "strategy": "ast-scan",
+      "evidence": "const productKey = res.data.id;  (reads `id` from the response of GET /products/{id})"
+    },
+    {
+      "changeId": "933cfdfab20c",
+      "consumer": "web",
+      "file": "src/services/CartService.ts",
+      "line": 14,
+      "confidence": "confirmed",
+      "strategy": "typed-check",
+      "evidence": "TS2339: Property 'id' does not exist on type '{ productId: number; name: string; price: number; }'."
+    },
+    {
+      "changeId": "933cfdfab20c",
+      "consumer": "web",
+      "file": "src/services/CartService.ts",
+      "line": 19,
+      "confidence": "confirmed",
+      "strategy": "typed-check",
+      "evidence": "TS2339: Property 'id' does not exist on type '{ productId: number; name: string; price: number; }'."
+    },
+    {
+      "changeId": "933cfdfab20c",
+      "consumer": "web",
+      "file": "src/services/CartService.ts",
+      "line": 20,
+      "confidence": "confirmed",
+      "strategy": "typed-check",
+      "evidence": "TS2339: Property 'id' does not exist on type '{ productId: number; name: string; price: number; }'."
+    }
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "endpoint:GET /products/{id}",
+        "kind": "endpoint",
+        "label": "GET /products/{id}"
+      },
+      {
+        "id": "file:web:src/api/products.ts",
+        "kind": "file",
+        "label": "src/api/products.ts",
+        "status": "safe"
+      },
+      {
+        "id": "file:web:src/legacy/analytics.ts",
+        "kind": "file",
+        "label": "src/legacy/analytics.ts",
+        "status": "wobbling"
+      },
+      {
+        "id": "file:web:src/components/ProductDetails.vue",
+        "kind": "file",
+        "label": "src/components/ProductDetails.vue",
+        "status": "fallen"
+      },
+      {
+        "id": "file:web:src/stores/product.ts",
+        "kind": "file",
+        "label": "src/stores/product.ts",
+        "status": "safe"
+      },
+      {
+        "id": "file:web:src/services/CartService.ts",
+        "kind": "file",
+        "label": "src/services/CartService.ts",
+        "status": "fallen"
+      }
+    ],
+    "edges": [
+      {
+        "from": "endpoint:GET /products/{id}",
+        "to": "file:web:src/api/products.ts",
+        "kind": "calls"
+      },
+      {
+        "from": "endpoint:GET /products/{id}",
+        "to": "file:web:src/legacy/analytics.ts",
+        "kind": "calls"
+      },
+      {
+        "from": "file:web:src/api/products.ts",
+        "to": "file:web:src/stores/product.ts",
+        "kind": "imports"
+      },
+      {
+        "from": "file:web:src/stores/product.ts",
+        "to": "file:web:src/components/ProductDetails.vue",
+        "kind": "imports"
+      },
+      {
+        "from": "file:web:src/api/products.ts",
+        "to": "file:web:src/services/CartService.ts",
+        "kind": "imports"
+      }
+    ]
+  },
+  "tests": {
+    "selected": [
+      {
+        "consumer": "web",
+        "file": "tests/CartService.spec.ts"
+      },
+      {
+        "consumer": "web",
+        "file": "tests/ProductDetails.spec.ts"
+      },
+      {
+        "consumer": "web",
+        "file": "tests/productStore.spec.ts"
+      }
+    ],
+    "results": [
+      {
+        "consumer": "web",
+        "file": "tests/CartService.spec.ts",
+        "name": "CartService keys cart lines by product id",
+        "status": "failed",
+        "message": "AssertionError: expected [ { productId: undefined, …(3) } ] to deeply equal [ { productId: 42, …(3) } ]"
+      },
+      {
+        "consumer": "web",
+        "file": "tests/CartService.spec.ts",
+        "name": "CartService computes the total",
+        "status": "passed"
+      },
+      {
+        "consumer": "web",
+        "file": "tests/ProductDetails.spec.ts",
+        "name": "ProductDetails shows the product reference number",
+        "status": "failed",
+        "message": "AssertionError: expected 'Product #' to be 'Product #42' // Object.is equality"
+      },
+      {
+        "consumer": "web",
+        "file": "tests/ProductDetails.spec.ts",
+        "name": "ProductDetails shows name and price",
+        "status": "passed"
+      },
+      {
+        "consumer": "web",
+        "file": "tests/productStore.spec.ts",
+        "name": "product store loads a product and clears the loading flag",
+        "status": "passed"
+      }
+    ]
+  },
+  "risk": {
+    "score": 44,
+    "level": "high",
+    "perChange": {
+      "933cfdfab20c": 44,
+      "db2d72bc92a3": 0
+    }
+  },
+  "summary": {
+    "firstDominoes": 2,
+    "fallen": 2,
+    "wobbling": 1,
+    "relatedTests": 3,
+    "failedTests": 2,
+    "verdict": "blocked"
+  },
+  "diagnostics": []
+}

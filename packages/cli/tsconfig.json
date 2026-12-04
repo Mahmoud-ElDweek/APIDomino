@@ -4,9 +4,19 @@
     "rootDir": "..",
     "noEmit": true,
     "paths": {
-      "@api-dominoo/core": ["../core/src/index.ts"],
-      "@api-dominoo/adapter-typescript-vue": ["../adapter-typescript-vue/src/index.ts"]
+      "@api-dominoo/core": [
+        "../core/src/index.ts"
+      ],
+      "@api-dominoo/adapter-typescript-vue": [
+        "../adapter-typescript-vue/src/index.ts"
+      ]
     }
   },
-  "include": ["src", "test"]
+  "include": [
+    "src",
+    "test"
+  ],
+  "exclude": [
+    "test/ui.test.ts"
+  ]
 }

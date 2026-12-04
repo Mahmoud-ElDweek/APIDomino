@@ -28,15 +28,18 @@ import {
   oasdiffAssetName,
   serveAdapterOverStdio,
   shouldFail,
+  toAppDashboard,
   toJson,
   userCacheDir,
   type Adapter,
   type AnalyzeResult,
+  type AppDashboard,
   type ApiDominoConfig,
   type FailOn,
   type ReportFormat,
 } from "@api-dominoo/core";
 import { findVueTsc, typescriptVueAdapter } from "@api-dominoo/adapter-typescript-vue";
+import { renderDashboardHtml } from "./html.js";
 
 export const VERSION = "0.1.0";
 
@@ -64,7 +67,7 @@ const HELP = `api-domino ${VERSION}: know what falls before you push.
 
 Usage:
   api-domino analyze [--base <spec>] [--head <spec>] [--config api-domino.config.yaml]
-                     [--format json|md|agent] [--out <file>] [--json-out <file>]
+                     [--format md|agent|json|html] [--out <file>] [--json-out <file>]
                      [--no-tests] [--fail-on blocked|review-required|never] [--quiet]
   api-domino check [--head <spec>] [--config <file>] [--format json|md|agent] [--no-tests] ...
                                 The live spec source (spec.head) against api-domino.lock.json; changes nothing
@@ -95,10 +98,11 @@ const reportOptions = {
 } as const;
 
 type ReportValues = { format?: string; out?: string; "json-out"?: string; "fail-on"?: string; quiet?: boolean };
+type OutFormat = ReportFormat | "html";
 
-function parseFormat(values: ReportValues): { format: ReportFormat; failOn?: FailOn } {
-  const format = (values.format ?? "md") as ReportFormat;
-  if (!["json", "md", "agent"].includes(format)) throw new Error(`--format must be json, md or agent (got "${format}").`);
+function parseFormat(values: ReportValues): { format: OutFormat; failOn?: FailOn } {
+  const format = (values.format ?? "md") as OutFormat;
+  if (!["json", "md", "agent", "html"].includes(format)) throw new Error(`--format must be json, md, agent or html (got "${format}").`);
   const failOn = values["fail-on"] as FailOn | undefined;
   if (failOn && !["blocked", "review-required", "never"].includes(failOn)) {
     throw new Error(`--fail-on must be blocked, review-required or never (got "${failOn}").`);
@@ -106,23 +110,36 @@ function parseFormat(values: ReportValues): { format: ReportFormat; failOn?: Fai
   return { format, failOn };
 }
 
+const appName = (config: ApiDominoConfig) => config.consumers.map((c) => c.name).join(", ");
+
+/** --format html: the dashboard page with the result inside, one file to open or share. */
+async function writeHtml(dashboard: AppDashboard, values: ReportValues, io: Io): Promise<void> {
+  const file = resolve(io.cwd, values.out ?? "api-domino-report.html");
+  await writeOut(file, renderDashboardHtml(dashboard));
+  if (!values.quiet) io.stderr(`api-domino: wrote ${file}; open it in a browser.\n`);
+}
+
 /** Prints or writes a report and returns the exit code for the verdict. */
-async function emitReport(result: AnalyzeResult, values: ReportValues, config: ApiDominoConfig, io: Io): Promise<number> {
+async function emitReport(result: AnalyzeResult, values: ReportValues, config: ApiDominoConfig, io: Io, lock?: AppDashboard["lock"]): Promise<number> {
   const { report, diagnostics } = result;
   const { format, failOn } = parseFormat(values);
-  const text = formatReport(report, format, diagnostics);
-  if (values.out) await writeOut(resolve(io.cwd, values.out), text);
-  else io.stdout(text);
+  if (format === "html") {
+    await writeHtml(toAppDashboard({ app: appName(config), mode: "snapshot", source: report.head, lock, upToDate: false, report }), values, io);
+  } else {
+    const text = formatReport(report, format, diagnostics);
+    if (values.out) await writeOut(resolve(io.cwd, values.out), text);
+    else io.stdout(text);
+  }
   if (values["json-out"]) await writeOut(resolve(io.cwd, values["json-out"]), toJson(report));
-  if (!values.quiet && format === "json" && diagnostics.length) io.stderr(diagnostics.map((d) => `note: ${d}
-`).join(""));
+  if (!values.quiet && format === "json" && diagnostics.length) io.stderr(diagnostics.map((d) => `note: ${d}\n`).join(""));
   if (!values.quiet) {
     const s = report.summary;
-    io.stderr(`api-domino: ${s.verdict} (${s.firstDominoes} first dominoes, ${s.fallen} fallen, ${s.wobbling} wobbling, ${s.failedTests} failed tests)
-`);
+    io.stderr(`api-domino: ${s.verdict} (${s.firstDominoes} first dominoes, ${s.fallen} fallen, ${s.wobbling} wobbling, ${s.failedTests} failed tests)\n`);
   }
   return shouldFail(report.summary.verdict, failOn ?? config.failOn) ? 1 : 0;
 }
+
+const logTo = (values: { quiet?: boolean }, io: Io) => (values.quiet ? undefined : (l: string) => io.stderr(`${l}\n`));
 
 async function cmdAnalyze(args: string[], io: Io): Promise<number> {
   const { values } = parseArgs({ args, options: { ...reportOptions, base: { type: "string" } }, strict: true });
@@ -135,8 +152,7 @@ async function cmdAnalyze(args: string[], io: Io): Promise<number> {
     cwd: io.cwd,
     adapters: builtinAdapters,
     runTests: !values["no-tests"],
-    log: values.quiet ? undefined : (l) => io.stderr(`${l}
-`),
+    log: logTo(values, io),
   });
   return emitReport(result, values, config, io);
 }
@@ -146,23 +162,14 @@ async function cmdCheck(args: string[], io: Io): Promise<number> {
   const { values } = parseArgs({ args, options: reportOptions, strict: true });
   const { format } = parseFormat(values);
   const config = resolveConfig(io.cwd, values.config, values.quiet ? undefined : io.stderr);
-  const r = await check({
-    config,
-    head: values.head,
-    cwd: io.cwd,
-    adapters: builtinAdapters,
-    runTests: !values["no-tests"],
-    log: values.quiet ? undefined : (l) => io.stderr(`${l}
-`),
-  });
+  const r = await check({ config, head: values.head, cwd: io.cwd, adapters: builtinAdapters, runTests: !values["no-tests"], log: logTo(values, io) });
   if (r.upToDate || !r.analysis) {
-    if (format === "json") io.stdout(`${JSON.stringify({ upToDate: true, lock: r.lock }, null, 2)}
-`);
-    else io.stdout(`api-domino: up to date. ${r.head.ref} matches ${r.lock.specPath} (sha256 ${r.lock.sha256.slice(0, 12)}, synced ${r.lock.fetchedAt}).
-`);
+    if (format === "html") await writeHtml(toAppDashboard({ app: appName(config), mode: "snapshot", source: r.head.ref, lock: r.lock, upToDate: true }), values, io);
+    else if (format === "json") io.stdout(`${JSON.stringify({ upToDate: true, lock: r.lock }, null, 2)}\n`);
+    else io.stdout(`api-domino: up to date. ${r.head.ref} matches ${r.lock.specPath} (sha256 ${r.lock.sha256.slice(0, 12)}, synced ${r.lock.fetchedAt}).\n`);
     return 0;
   }
-  return emitReport(r.analysis, values, config, io);
+  return emitReport(r.analysis, values, config, io, r.lock);
 }
 
 /** `sync`: show the check result, then save the live spec, regenerate types and update the lock. */
@@ -172,7 +179,9 @@ async function cmdSync(args: string[], io: Io): Promise<number> {
     options: { config: reportOptions.config, head: reportOptions.head, "dry-run": { type: "boolean", default: false }, "no-tests": reportOptions["no-tests"], format: { type: "string", default: "agent" }, quiet: reportOptions.quiet },
     strict: true,
   });
-  const { format } = parseFormat(values);
+  const { format: parsed } = parseFormat(values);
+  if (parsed === "html") throw new Error("sync prints a short summary; for the dashboard page use `api-domino check --format html`.");
+  const format = parsed;
   const config = resolveConfig(io.cwd, values.config, values.quiet ? undefined : io.stderr);
   const r = await sync({
     config,

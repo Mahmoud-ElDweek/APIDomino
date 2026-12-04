@@ -25,3 +25,4 @@ export * from "./sources/http.js";
 export * from "./sources/cache.js";
 export * from "./lock.js";
 export * from "./sync.js";
+export * from "./dashboard.js";
