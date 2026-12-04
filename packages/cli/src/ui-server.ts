@@ -42,6 +42,8 @@ export interface UiServerOptions {
   spec?: string;
   configFile?: string;
   pollMs?: number;
+  /** How often apps that didn't answer are asked again, in ms (default 10000). */
+  retryMs?: number;
   /** Ports to probe for a running backend (tests narrow this). */
   probePorts?: number[];
   log?: (line: string) => void;
@@ -62,6 +64,8 @@ export class BackendUi {
   private readonly apps = new Map<string, AppStatus>();
   private readonly streams = new EventStreams();
   private timer?: NodeJS.Timeout;
+  private retryTimer?: NodeJS.Timeout;
+  private retryQueued = false;
   private watched?: string;
   private server?: Server;
   private running?: Promise<void>;
@@ -200,11 +204,13 @@ export class BackendUi {
   }
 
   /** One app: ask it to prove the impact of the current spec (live); else its snapshot; else last known. */
-  async checkApp(a: AppLink): Promise<AppStatus> {
+  async checkApp(a: AppLink, opts: { quiet?: boolean } = {}): Promise<AppStatus> {
     const base = a.url.replace(/\/+$/, "");
     const prev = this.apps.get(a.name);
-    this.apps.set(a.name, { ...(prev ?? { name: a.name, url: a.url }), name: a.name, url: a.url, state: "checking" });
-    this.broadcast();
+    if (!opts.quiet) {
+      this.apps.set(a.name, { ...(prev ?? { name: a.name, url: a.url }), name: a.name, url: a.url, state: "checking" });
+      this.broadcast();
+    }
     let status: AppStatus;
     try {
       let dashboard;
@@ -247,6 +253,28 @@ export class BackendUi {
       const results = await Promise.all(links.map((a) => this.checkApp(a)));
       if (results.length) this.log(`api-domino: ${reason}: ${results.map(describeApp).join(", ")} -> ${this.url}`);
       else this.log(`api-domino: ${reason}. Add your frontend apps at ${this.url}`);
+    };
+    this.running = (this.running ?? Promise.resolve()).then(run, run);
+    return this.running;
+  }
+
+  /**
+   * Apps that didn't answer (a dev server still starting, or stopped for a while) are asked again in
+   * the background, without the "checking" flicker; the page updates when one answers.
+   */
+  private retryApps(): Promise<void> {
+    if (this.retryQueued || !this.specText) return this.running ?? Promise.resolve();
+    this.retryQueued = true;
+    const run = async () => {
+      this.retryQueued = false;
+      const down = (this.config?.apps ?? []).filter((a) => {
+        const s = this.apps.get(a.name)?.state;
+        return s === "last-known" || s === "unreachable";
+      });
+      if (!down.length) return;
+      const results = await Promise.all(down.map((a) => this.checkApp(a, { quiet: true })));
+      const back = results.filter((r) => r.state === "live" || r.state === "snapshot");
+      if (back.length) this.log(`api-domino: answering again: ${back.map(describeApp).join(", ")} -> ${this.url}`);
     };
     this.running = (this.running ?? Promise.resolve()).then(run, run);
     return this.running;
@@ -327,11 +355,13 @@ export class BackendUi {
     // The page is usable right away ("checking…"); the first checks run in the background.
     void this.refreshSpec(true).catch((err: Error) => this.log(`api-domino: ${err.message}`));
     this.timer = setInterval(() => void this.refreshSpec().catch(() => undefined), this.opts.pollMs ?? 2000);
+    this.retryTimer = setInterval(() => void this.retryApps().catch(() => undefined), this.opts.retryMs ?? 10_000);
     return this.url;
   }
 
   async stop(): Promise<void> {
     if (this.timer) clearInterval(this.timer);
+    if (this.retryTimer) clearInterval(this.retryTimer);
     if (this.watched) unwatchFile(this.watched);
     this.streams.close();
     await new Promise<void>((r) => (this.server ? this.server.close(() => r()) : r()));
