@@ -64,6 +64,8 @@ const defaultIo = (): Io => ({
 const HELP = `api-domino ${VERSION}: know what falls before you push.
 
 Usage:
+  api-domino init [--spec <url|file>] [--yes] [--name <app>]
+                                Set up this Vite + Vue app: config, the dashboard plugin, the first sync
   api-domino analyze [--base <spec>] [--head <spec>] [--config api-domino.config.yaml]
                      [--format md|agent|json|html] [--out <file>] [--json-out <file>]
                      [--no-tests] [--fail-on blocked|review-required|never] [--quiet]
@@ -350,6 +352,35 @@ async function cmdUi(args: string[], io: Io): Promise<number> {
   return 0;
 }
 
+/** `init`: one question (where is the backend's spec?), then config, Vite plugin and first sync. */
+async function cmdInit(args: string[], io: Io): Promise<number> {
+  const { values } = parseArgs({
+    args,
+    options: { spec: { type: "string" }, yes: { type: "boolean", short: "y", default: false }, name: { type: "string" } },
+    strict: true,
+  });
+  const { runInit, readLine } = await import("./init.js");
+  const stdin = io.stdin;
+  const interactive = !values.yes && !isCI() && !!stdin;
+  const r = await runInit({
+    cwd: io.cwd,
+    spec: values.spec,
+    yes: values.yes,
+    name: values.name,
+    adapters: builtinAdapters,
+    log: (l) => io.stderr(`${l}\n`),
+    ask: interactive
+      ? async (q) => {
+          io.stderr(q);
+          return readLine(stdin);
+        }
+      : undefined,
+  });
+  const next = r.vite.status === "added" || r.vite.status === "already" ? "npm run dev, then open the API Domino link Vite prints (/__api-domino/)" : "npx api-domino check";
+  io.stdout(`\n  API Domino is set up for "${r.name}" (backend spec: ${r.spec}).\n  Next: ${next}\n\n`);
+  return 0;
+}
+
 /** Opens a URL in the default browser (best effort, no shell string building). */
 function openBrowser(url: string): void {
   const [cmd, args] =
@@ -378,6 +409,7 @@ export async function main(argv: string[], rawIo: Io = defaultIo()): Promise<num
       io.stdout(`${VERSION}\n`);
       return 0;
     }
+    if (command === "init") return await cmdInit(rest, io);
     if (command === "analyze") return await cmdAnalyze(rest, io);
     if (command === "check") return await cmdCheck(rest, io);
     if (command === "sync") return await cmdSync(rest, io);
