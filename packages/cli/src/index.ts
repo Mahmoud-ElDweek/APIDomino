@@ -43,11 +43,8 @@ import { renderDashboardHtml } from "./html.js";
 
 export const VERSION = "0.1.0";
 
-/** Adapters that ship with the CLI. */
-export const builtinAdapters: Record<string, Adapter> = {
-  "typescript-vue": typescriptVueAdapter,
-  "compile-check": compileCheckAdapter,
-};
+export { builtinAdapters } from "./adapters.js";
+import { builtinAdapters } from "./adapters.js";
 
 export interface Io {
   stdout: (text: string) => void;
