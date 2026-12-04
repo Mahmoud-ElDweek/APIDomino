@@ -28,6 +28,15 @@ export interface ConsumerConfig {
   tests?: TestsConfig;
 }
 
+/** A frontend app's API Domino dashboard, as the backend page sees it. */
+export interface AppLink {
+  name: string;
+  /** e.g. http://localhost:5173/__api-domino */
+  url: string;
+  /** Link token for POST /check; defaults to API_DOMINO_LINK_TOKEN. Must be ${env:...}. */
+  token?: string;
+}
+
 export interface ApiDominoConfig {
   spec: { base?: SpecSource; head?: SpecSource };
   consumers: ConsumerConfig[];
@@ -35,6 +44,8 @@ export interface ApiDominoConfig {
   failOn: FailOn;
   /** Lock file for separate repos (`spec.base: lock`, `check`, `sync`). */
   lock: { file: string; specPath: string };
+  /** Frontend apps whose dashboards the backend page (`api-domino ui`) collects. */
+  apps: AppLink[];
   /** Directory of the config file (or cwd for the default config); spec paths resolve against it. */
   dir: string;
   /** Path of the loaded file, if any. */
@@ -93,12 +104,26 @@ const testsSchema = {
 export const configSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["consumers"],
+  // A frontend config has consumers; a backend config may only list the apps it watches.
+  anyOf: [{ required: ["consumers"] }, { required: ["apps"] }],
   properties: {
     spec: {
       type: "object",
       additionalProperties: false,
       properties: { base: specSourceSchema, head: specSourceSchema },
+    },
+    apps: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["name", "url"],
+        properties: {
+          name: { type: "string", pattern: "^[A-Za-z0-9._-]+$" },
+          url: { type: "string", pattern: "^https?://" },
+          token: { type: "string" },
+        },
+      },
     },
     consumers: {
       type: "array",
@@ -145,7 +170,8 @@ interface RawConsumer {
 }
 interface RawConfig {
   spec?: { base?: SpecSource; head?: SpecSource };
-  consumers: RawConsumer[];
+  consumers?: RawConsumer[];
+  apps?: AppLink[];
   tests?: Partial<TestsConfig>;
   failOn?: FailOn;
   lock?: { file?: string; specPath?: string };
@@ -163,7 +189,7 @@ export function normalizeConfig(raw: unknown, dir: string, file?: string): ApiDo
   const cfg = raw as RawConfig;
   const tests = testsFrom(cfg.tests, { command: "vitest", enabled: true });
   const names = new Set<string>();
-  const consumers = cfg.consumers.map((c): ConsumerConfig => {
+  const consumers = (cfg.consumers ?? []).map((c): ConsumerConfig => {
     if (names.has(c.name)) throw new Error(`Duplicate consumer name "${c.name}" in ${file ?? CONFIG_FILE}.`);
     names.add(c.name);
     const out: ConsumerConfig = { name: c.name, root: resolve(dir, c.root), options: c.options ?? {} };
@@ -177,7 +203,9 @@ export function normalizeConfig(raw: unknown, dir: string, file?: string): ApiDo
   // Refuse literal credentials before anything runs (they belong in ${env:...}).
   for (const which of ["base", "head"] as const) if (spec[which]) assertNoLiteralSecrets(spec[which]!, `spec.${which}`);
   const lock = { file: cfg.lock?.file ?? "api-domino.lock.json", specPath: cfg.lock?.specPath ?? "specs/openapi.yaml" };
-  return { spec, consumers, tests, failOn: cfg.failOn ?? "blocked", lock, dir, file };
+  const apps = cfg.apps ?? [];
+  for (const [i, a] of apps.entries()) assertNoLiteralSecrets(a as unknown as SpecSource, `apps[${i}]`);
+  return { spec, consumers, tests, failOn: cfg.failOn ?? "blocked", lock, apps, dir, file };
 }
 
 /** Walks up from `start` to find api-domino.config.yaml. */

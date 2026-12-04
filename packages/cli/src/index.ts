@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
@@ -70,6 +71,8 @@ Usage:
                                 The live spec source (spec.head) against api-domino.lock.json; changes nothing
   api-domino sync [--dry-run] [--no-tests] [--config <file>]
                                 Show the check, then save the spec, regenerate types and update the lock
+  api-domino ui [--spec <url|file>] [--port 4400] [--no-open]
+                                The backend's page: what your current spec breaks in each frontend app
   api-domino adapter <name>     Run a built-in adapter over the stdin/stdout protocol
   api-domino doctor [--install] Check oasdiff, node, git and the config; --install downloads oasdiff
 
@@ -322,6 +325,42 @@ function safeIo(io: Io): Io {
   return { ...io, stdout: (t) => io.stdout(redact(t)), stderr: (t) => io.stderr(redact(t)) };
 }
 
+/** `ui`: the backend's page. One row per frontend app: what the current spec breaks in it. */
+async function cmdUi(args: string[], io: Io): Promise<number> {
+  const { values } = parseArgs({
+    args,
+    options: {
+      port: { type: "string", default: "4400" },
+      spec: { type: "string" },
+      config: { type: "string" },
+      "no-open": { type: "boolean", default: false },
+    },
+    strict: true,
+  });
+  const { BackendUi } = await import("./ui-server.js");
+  const ui = new BackendUi({ cwd: io.cwd, port: Number(values.port), spec: values.spec, configFile: values.config, log: (l) => io.stderr(`${l}\n`) });
+  const url = await ui.start();
+  io.stdout(`\n  API Domino (backend): ${url}\n  Add your frontend apps there. Press Ctrl+C to stop.\n\n`);
+  if (!values["no-open"] && !isCI()) openBrowser(url);
+  await new Promise<void>((done) => {
+    const stop = () => void ui.stop().then(done);
+    process.once("SIGINT", stop);
+    process.once("SIGTERM", stop);
+  });
+  return 0;
+}
+
+/** Opens a URL in the default browser (best effort, no shell string building). */
+function openBrowser(url: string): void {
+  const [cmd, args] =
+    process.platform === "win32" ? ["cmd", ["/c", "start", "", url]] : process.platform === "darwin" ? ["open", [url]] : ["xdg-open", [url]];
+  try {
+    spawn(cmd as string, args as string[], { stdio: "ignore", detached: true, windowsHide: true }).unref();
+  } catch {
+    /* no browser: the URL is printed */
+  }
+}
+
 /** Entry point. Returns the process exit code: 0 safe, 1 failOn reached, 2 tool error. */
 export async function main(argv: string[], rawIo: Io = defaultIo()): Promise<number> {
   const io = safeIo(rawIo);
@@ -342,6 +381,7 @@ export async function main(argv: string[], rawIo: Io = defaultIo()): Promise<num
     if (command === "analyze") return await cmdAnalyze(rest, io);
     if (command === "check") return await cmdCheck(rest, io);
     if (command === "sync") return await cmdSync(rest, io);
+    if (command === "ui") return await cmdUi(rest, io);
     if (command === "adapter") return await cmdAdapter(rest, io);
     if (command === "doctor") return await cmdDoctor(rest, io);
     io.stderr(`api-domino: unknown command "${command}"\n\n${HELP}`);
