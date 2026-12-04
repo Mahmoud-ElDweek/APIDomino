@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { createServer as createHttp, type Server } from "node:http";
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -12,7 +12,7 @@ import { runtimeNode } from "./runtime.js";
  * The whole live setup with real servers:
  * - backend: the real NestJS example (built, started, restarted after a DTO change);
  * - web:     `vite dev` + API Domino plugin (uses `id`)        -> live;
- * - admin:   `vite dev` + plugin, a variant that never uses `id` -> live;
+ * - admin:   `vite dev` + plugin, the admin example (never uses `id`) -> live;
  * - mobile:  a `publish: true` build served as static files      -> snapshot;
  * - `api-domino ui` (the backend page) as a real child process.
  */
@@ -127,13 +127,9 @@ describe("api-domino ui: one page for every frontend app (real servers)", () => 
     const sync = await run(runtimeNode, [cli, "sync", "--no-tests", "--quiet"], web.dir);
     expect(sync.code, sync.out).toBe(0);
 
-    // admin: same app without anything that reads `id`.
-    const admin = await copyConsumer(join(repo, "examples", "separate-repos", "frontend"));
+    // admin: the admin example, which never reads `id`.
+    const admin = await copyConsumer(join(repo, "examples", "separate-repos", "admin"));
     copies.push(admin);
-    for (const f of ["src/components/ProductDetails.vue", "src/services/CartService.ts", "src/legacy/analytics.ts", "tests/ProductDetails.spec.ts", "tests/CartService.spec.ts"]) {
-      rmSync(join(admin.dir, f));
-    }
-    writeFileSync(join(admin.dir, "src", "App.vue"), `<script setup lang="ts">\nimport ProductCard from "./components/ProductCard.vue";\n</script>\n<template><ProductCard name="Admin" :price="1" /></template>\n`);
     frontendConfig(admin.dir, "admin");
     expect((await run(runtimeNode, [cli, "sync", "--no-tests", "--quiet"], admin.dir)).code).toBe(0);
 

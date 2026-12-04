@@ -1,10 +1,10 @@
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer as createHttp, type Server } from "node:http";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { copyConsumer, ensureOasdiff, type AppDashboard, type ConsumerCopy } from "@api-dominoo/core";
+import { copyConsumer, ensureOasdiff, findVitest, type AppDashboard, type ConsumerCopy } from "@api-dominoo/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runtimeNode } from "./runtime.js";
 
@@ -49,7 +49,11 @@ describe("api-domino init: a fresh Vite + Vue app in one command", () => {
     backendUrl = `http://127.0.0.1:${await listen(backend)}/docs-json`;
     fe = await copyConsumer(frontendExample);
     for (const f of ["api-domino.config.yaml", "api-domino.lock.json", "specs"]) rmSync(join(fe.dir, f), { recursive: true, force: true });
-    expect(readFileSync(join(fe.dir, "vite.config.ts"), "utf8")).not.toContain("apiDomino");
+    // The app as it was before API Domino (the example itself already uses the plugin).
+    writeFileSync(
+      join(fe.dir, "vite.config.ts"),
+      'import vue from "@vitejs/plugin-vue";\nimport { defineConfig } from "vitest/config";\n\nexport default defineConfig({\n  plugins: [vue()],\n  test: {\n    environment: "jsdom",\n    include: ["tests/**/*.spec.ts"],\n  },\n});\n',
+    );
   }, 600_000);
 
   afterAll(async () => {
@@ -77,6 +81,19 @@ describe("api-domino init: a fresh Vite + Vue app in one command", () => {
     const again = await run(["init", "--yes"], fe.dir);
     expect(again.code, again.err).toBe(0);
     expect(readFileSync(join(fe.dir, "vite.config.ts"), "utf8")).toBe(viteConfig);
+  }, 300_000);
+
+  it("the plugin stays out of the app's own test runs (Vitest loads vite.config too)", async () => {
+    const vitest = findVitest(fe.dir)!;
+    const r = await new Promise<{ code: number | null; out: string }>((resolve) => {
+      const c = spawn(process.execPath, [vitest, "run"], { cwd: fe.dir, env: { ...process.env, CI: "1" } });
+      let out = "";
+      c.stdout.on("data", (d) => (out += d));
+      c.stderr.on("data", (d) => (out += d));
+      c.on("close", (code) => resolve({ code, out }));
+    });
+    expect(r.code, r.out).toBe(0);
+    expect(r.out).not.toMatch(/api-domino: |API Domino: |__api-domino|prevents Vite server from exiting/);
   }, 300_000);
 
   it("npm run dev: the app's own Vite config serves the dashboard, which follows the backend", async () => {

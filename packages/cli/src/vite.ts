@@ -24,6 +24,9 @@ export default function apiDomino(options: ApiDominoViteOptions = {}): Plugin {
   let root = process.cwd();
   return {
     name: "api-domino",
+    // Off under Vitest (it loads vite.config too, and the checks themselves run the app's tests) and
+    // for SSR builds (the client build already carries the snapshot).
+    apply: (_config, env) => env.mode !== "test" && !env.isSsrBuild,
     configResolved(config) {
       root = config.root;
     },

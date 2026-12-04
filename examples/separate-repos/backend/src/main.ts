@@ -7,4 +7,4 @@ import { buildOpenApi } from "./openapi.js";
 const app = await NestFactory.create(AppModule);
 // Swagger UI at /docs, the spec at /docs-json (API Domino's url source finds either).
 SwaggerModule.setup("docs", app, buildOpenApi(app));
-await app.listen(Number(process.env.PORT ?? 3002));
+await app.listen(Number(process.env.PORT ?? 3000));

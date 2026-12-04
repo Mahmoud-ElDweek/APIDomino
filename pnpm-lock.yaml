@@ -336,6 +336,43 @@ importers:
         specifier: 2.9.1
         version: 2.9.1
 
+  examples/separate-repos/admin:
+    dependencies:
+      openapi-fetch:
+        specifier: 0.17.0
+        version: 0.17.0
+      vue:
+        specifier: 3.5.46
+        version: 3.5.46(typescript@5.9.3)
+    devDependencies:
+      '@api-dominoo/cli':
+        specifier: workspace:*
+        version: link:../../../packages/cli
+      '@vitejs/plugin-vue':
+        specifier: 6.1.1
+        version: 6.1.1(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))(vue@3.5.46(typescript@5.9.3))
+      '@vue/test-utils':
+        specifier: 2.6.0
+        version: 2.6.0(@vue/compiler-dom@3.5.46)(@vue/server-renderer@3.5.46)(vue@3.5.46(typescript@5.9.3))
+      jsdom:
+        specifier: 29.1.1
+        version: 29.1.1
+      openapi-typescript:
+        specifier: 7.13.0
+        version: 7.13.0(typescript@5.9.3)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vite:
+        specifier: 8.4.1
+        version: 8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)
+      vitest:
+        specifier: 4.1.12
+        version: 4.1.12(@types/node@22.20.7)(jsdom@29.1.1)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
+      vue-tsc:
+        specifier: 3.3.14
+        version: 3.3.14(typescript@5.9.3)
+
   examples/separate-repos/backend:
     dependencies:
       '@nestjs/common':
@@ -360,6 +397,9 @@ importers:
         specifier: 2.9.1
         version: 2.9.1
     devDependencies:
+      '@api-dominoo/cli':
+        specifier: workspace:*
+        version: link:../../../packages/cli
       '@types/node':
         specifier: 22.20.7
         version: 22.20.7

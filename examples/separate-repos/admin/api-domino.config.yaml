@@ -1,0 +1,16 @@
+# The admin app: a second frontend on the same backend as ../frontend (see ../backend for the backend
+# page, `api-domino ui`). Same setup as the shop; this app only reads a product's name and price.
+spec:
+  base: lock
+  head: ../backend/openapi.yaml
+lock:
+  specPath: specs/openapi.yaml
+consumers:
+  - name: admin
+    root: ./
+    adapter: typescript-vue
+    options:
+      generatedTypesPath: src/api/schema.d.ts
+tests:
+  command: vitest
+failOn: blocked

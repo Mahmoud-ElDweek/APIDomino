@@ -1,0 +1,29 @@
+{
+  "name": "separate-repos-admin",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "A second frontend app (admin) on the same backend: the backend page (api-domino ui) shows one row per app.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "gen:types": "openapi-typescript specs/openapi.yaml -o src/api/schema.d.ts",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0",
+    "vue": "3.5.46"
+  },
+  "devDependencies": {
+    "@api-dominoo/cli": "workspace:*",
+    "@vitejs/plugin-vue": "6.1.1",
+    "@vue/test-utils": "2.6.0",
+    "jsdom": "29.1.1",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.1",
+    "vitest": "4.1.12",
+    "vue-tsc": "3.3.14"
+  }
+}

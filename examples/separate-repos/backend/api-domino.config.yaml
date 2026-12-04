@@ -1,0 +1,8 @@
+# API Domino (backend). Created by `api-domino ui` when the two example apps were added in its page.
+spec:
+  head: http://localhost:3000/docs-json
+apps:
+  - name: web
+    url: http://localhost:5173/__api-domino
+  - name: admin
+    url: http://localhost:5174/__api-domino

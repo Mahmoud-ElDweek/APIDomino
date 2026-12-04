@@ -7,7 +7,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "spec": "tsc -p tsconfig.json && node dist/scripts/write-spec.js openapi.yaml",
-    "start": "tsc -p tsconfig.json && node dist/src/main.js"
+    "start": "tsc -p tsconfig.json && node dist/scripts/write-spec.js openapi.yaml && node dist/src/main.js",
+    "ui": "api-domino ui"
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
@@ -19,6 +20,7 @@
     "yaml": "2.9.1"
   },
   "devDependencies": {
+    "@api-dominoo/cli": "workspace:*",
     "@types/node": "22.20.7",
     "typescript": "5.9.3"
   }
